@@ -1,0 +1,2560 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>몬스터를 이겨라! 영단어게임</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Jua & Noto Sans KR -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background: linear-gradient(135deg, #60a5fa 0%, #34d399 100%);
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      min-height: 100vh;
+      touch-action: manipulation;
+    }
+    .font-jua {
+      font-family: 'Jua', sans-serif;
+    }
+    .game-shadow {
+      box-shadow: 0 8px 0 rgba(0, 0, 0, 0.2), 0 12px 24px rgba(0, 0, 0, 0.15);
+    }
+    .btn-arcade {
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+      box-shadow: 0 5px 0 rgba(0, 0, 0, 0.28);
+    }
+    .btn-arcade:active {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.28);
+    }
+    .dpad-btn {
+      background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%);
+      border: 3px solid #475569;
+      box-shadow: 0 5px 0 #334155;
+      transition: transform 0.05s, box-shadow 0.05s, background 0.05s;
+    }
+    .dpad-btn:active, .dpad-btn.active {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #334155;
+      background: #cbd5e1;
+    }
+    .jump-btn {
+      background: linear-gradient(180deg, #fb7185 0%, #e11d48 100%);
+      border: 3px solid #881337;
+      box-shadow: 0 6px 0 #881337;
+      transition: transform 0.05s, box-shadow 0.05s;
+    }
+    .jump-btn:active, .jump-btn.active {
+      transform: translateY(5px);
+      box-shadow: 0 1px 0 #881337;
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+    .animate-float {
+      animation: floatSlow 2.6s ease-in-out infinite;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.8); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 10px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-center min-h-screen p-2 sm:p-4">
+
+  <!-- ==================== 1. 첫 화면 (타이틀 화면) ==================== -->
+  <div id="screen-title" class="w-full max-w-2xl bg-white/95 backdrop-blur-md rounded-3xl p-5 sm:p-8 game-shadow border-4 border-amber-400 text-center relative overflow-hidden">
+    <!-- 상단 사운드 & 기록 배지 바 -->
+    <div class="flex justify-between items-center mb-3 gap-2">
+      <div class="flex items-center gap-1.5 sm:gap-2 bg-amber-100 border-2 border-amber-300 px-3 py-1.5 rounded-full text-amber-800 font-bold text-xs sm:text-sm">
+        <span>🏆 클리어: <span id="title-clear-count">0</span> / 40</span>
+        <span class="mx-0.5">|</span>
+        <span>📚 정복 단어: <span id="title-mastered-count">0</span> / 800</span>
+      </div>
+      <button id="btn-sound-toggle-title" onclick="AudioSys.toggleMute()" class="btn-arcade bg-sky-400 hover:bg-sky-500 text-white font-jua px-3.5 py-1.5 rounded-full border-2 border-sky-600 text-sm sm:text-base flex items-center gap-1 shrink-0">
+        <span id="sound-icon-title">🔊</span> <span id="sound-text-title">소리 ON</span>
+      </button>
+    </div>
+
+    <!-- 화려한 타이틀 배너 -->
+    <div class="bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400 rounded-2xl p-4 sm:p-5 border-4 border-amber-600 shadow-inner mb-4">
+      <div class="inline-block bg-white text-orange-600 font-jua text-xs sm:text-sm px-3 py-0.5 rounded-full mb-1 shadow">
+        초등 필수 영단어 800 완전정복 아케이드!
+      </div>
+      <h1 class="font-jua text-3xl sm:text-5xl text-white drop-shadow-[0_4px_0_rgba(154,52,18,0.9)] tracking-wide leading-tight">
+        몬스터를 이겨라!<br/>영단어게임
+      </h1>
+    </div>
+
+    <!-- 타이틀 캔버스 애니메이션 (용사 & 몬스터 & 사과) -->
+    <div class="w-full h-36 sm:h-44 bg-gradient-to-b from-sky-200 to-emerald-200 rounded-2xl border-4 border-emerald-500 mb-5 overflow-hidden relative shadow-inner">
+      <canvas id="title-canvas"></canvas>
+    </div>
+
+    <!-- 메인 액션 버튼들 -->
+    <div class="flex flex-col gap-3 max-w-md mx-auto">
+      <button id="btn-start-main" onclick="GameApp.handleMainStart()" class="btn-arcade w-full bg-gradient-to-b from-emerald-400 to-emerald-600 hover:from-emerald-500 hover:to-emerald-700 text-white font-jua text-2xl sm:text-3xl py-3.5 rounded-2xl border-4 border-emerald-800 flex items-center justify-center gap-2">
+        <span>🚀</span> <span id="btn-start-label">시작하기</span>
+      </button>
+
+      <div class="grid grid-cols-2 gap-3">
+        <button onclick="GameApp.openStageSelect()" class="btn-arcade bg-gradient-to-b from-amber-300 to-amber-500 hover:from-amber-400 hover:to-amber-600 text-amber-950 font-jua text-lg sm:text-xl py-3 rounded-2xl border-4 border-amber-700 flex items-center justify-center gap-1.5">
+          <span>🗺️</span> 스테이지 선택
+        </button>
+        <button onclick="GameApp.openVocabModal()" class="btn-arcade bg-gradient-to-b from-indigo-400 to-indigo-600 hover:from-indigo-500 hover:to-indigo-700 text-white font-jua text-lg sm:text-xl py-3 rounded-2xl border-4 border-indigo-800 flex items-center justify-center gap-1.5">
+          <span>📖</span> 단어장 / 오답
+        </button>
+      </div>
+
+      <div id="reset-progress-wrap" class="hidden mt-1">
+        <button onclick="GameApp.confirmResetProgress()" class="text-xs text-slate-500 hover:text-rose-600 underline font-bold">
+          🔄 처음부터 새로 시작하기 (기록 초기화)
+        </button>
+      </div>
+    </div>
+
+    <!-- 획득한 단계 보상 배지 진열대 -->
+    <div class="mt-5 bg-slate-100 rounded-2xl p-3 border-2 border-slate-300">
+      <div class="font-jua text-slate-700 text-sm mb-2">🎖️ 나의 단계별 클리어 명예 보상</div>
+      <div class="grid grid-cols-4 gap-2" id="title-badges-grid">
+        <!-- JS로 렌더링 -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 2. 스테이지 & 레벨 선택 화면 ==================== -->
+  <div id="screen-stages" class="hidden w-full max-w-3xl bg-white/95 backdrop-blur-md rounded-3xl p-4 sm:p-6 game-shadow border-4 border-sky-400">
+    <div class="flex justify-between items-center mb-4">
+      <button onclick="GameApp.showScreen('title')" class="btn-arcade bg-slate-200 hover:bg-slate-300 text-slate-800 font-jua px-4 py-2 rounded-xl border-2 border-slate-400 text-sm sm:text-base">
+        ⬅️ 홈으로
+      </button>
+      <h2 class="font-jua text-2xl sm:text-3xl text-sky-800">🗺️ 모험 스테이지 선택</h2>
+      <button onclick="AudioSys.toggleMute()" class="btn-arcade bg-sky-400 text-white font-jua px-3 py-2 rounded-xl border-2 border-sky-600 text-sm">
+        <span class="sound-icon-sync">🔊</span>
+      </button>
+    </div>
+
+    <!-- 4단계 탭 -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4" id="stage-tabs">
+      <!-- JS로 렌더링 -->
+    </div>
+
+    <!-- 선택된 단계 설명 배너 -->
+    <div id="stage-info-banner" class="rounded-2xl p-3.5 mb-4 text-white flex flex-col sm:flex-row items-center justify-between gap-2 border-4">
+      <!-- JS로 렌더링 -->
+    </div>
+
+    <!-- 10개 게임(레벨) 그리드 -->
+    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 sm:gap-3" id="level-grid">
+      <!-- JS로 렌더링 -->
+    </div>
+  </div>
+
+  <!-- ==================== 3. 인게임 아케이드 화면 ==================== -->
+  <div id="screen-game" class="hidden w-full max-w-3xl flex flex-col items-center">
+    <!-- 상단 HUD -->
+    <div class="w-full bg-slate-900 text-white rounded-2xl p-2.5 sm:p-3 mb-2 border-4 border-amber-400 flex flex-wrap items-center justify-between gap-2 shadow-lg">
+      <div class="flex items-center gap-2">
+        <button onclick="GameApp.exitToStages()" class="bg-slate-700 hover:bg-slate-600 text-white font-jua px-2.5 py-1 rounded-xl border border-slate-500 text-xs sm:text-sm">
+          ⏸️ 나가기
+        </button>
+        <div class="font-jua text-amber-300 text-base sm:text-lg" id="hud-stage-title">1-1 숲속 입구</div>
+      </div>
+
+      <!-- 아이템 카운터 (10개 중 8개 목표) -->
+      <div class="flex items-center gap-1.5 bg-slate-800 px-3 py-1 rounded-xl border-2 border-amber-500">
+        <span class="text-lg">🍎</span>
+        <span class="font-jua text-sm sm:text-base text-white">
+          획득: <span id="hud-items-got" class="text-amber-400 text-lg sm:text-xl">0</span> / 10
+        </span>
+        <span class="text-xs bg-emerald-600 text-white px-2 py-0.5 rounded-full font-bold ml-1">목표 8개</span>
+      </div>
+
+      <!-- 생명(하트) & 사운드 -->
+      <div class="flex items-center gap-2">
+        <div id="hud-hearts" class="flex items-center text-lg sm:text-xl tracking-tighter">❤️❤️❤️</div>
+        <button onclick="AudioSys.toggleMute()" class="bg-sky-600 hover:bg-sky-500 px-2.5 py-1 rounded-xl font-jua text-xs sm:text-sm border border-sky-400">
+          <span class="sound-icon-sync">🔊</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 게임 캔버스 컨테이너 -->
+    <div id="canvas-container" class="w-full relative rounded-2xl overflow-hidden border-4 border-slate-800 shadow-2xl bg-slate-900" style="aspect-ratio: 4 / 3; max-height: 58vh;">
+      <canvas id="game-canvas"></canvas>
+      <!-- 화면 상단 안내 토스트 -->
+      <div id="game-toast" class="hidden absolute top-3 left-1/2 -translate-x-1/2 bg-black/85 text-amber-300 font-jua px-4 py-1.5 rounded-full text-xs sm:text-base border-2 border-amber-400 whitespace-nowrap z-10 pointer-events-none">
+        아이템 8개 이상 모아서 깃발로 가세요!
+      </div>
+    </div>
+
+    <!-- 모바일/태블릿/PC 겸용 터치 컨트롤러 -->
+    <div class="w-full mt-2.5 bg-white/90 backdrop-blur rounded-2xl p-2 sm:p-3 border-4 border-slate-700 shadow-lg flex items-center justify-between gap-1.5 sm:gap-2">
+      <!-- 십자 방향키 (D-Pad) -->
+      <div class="grid grid-cols-3 gap-1 sm:gap-1.5 w-28 sm:w-44 shrink-0">
+        <div></div>
+        <button id="ctrl-up" class="dpad-btn h-10 sm:h-12 rounded-xl flex items-center justify-center font-jua text-lg sm:text-xl text-slate-800" aria-label="위/사다리 오르기">▲</button>
+        <div></div>
+        <button id="ctrl-left" class="dpad-btn h-10 sm:h-12 rounded-xl flex items-center justify-center font-jua text-lg sm:text-xl text-slate-800" aria-label="왼쪽">◀</button>
+        <button id="ctrl-down" class="dpad-btn h-10 sm:h-12 rounded-xl flex items-center justify-center font-jua text-lg sm:text-xl text-slate-800" aria-label="아래/사다리 내려가기">▼</button>
+        <button id="ctrl-right" class="dpad-btn h-10 sm:h-12 rounded-xl flex items-center justify-center font-jua text-lg sm:text-xl text-slate-800" aria-label="오른쪽">▶</button>
+      </div>
+
+      <!-- 방향키 오른쪽: 스페이스바 점프 안내 그림 -->
+      <div class="flex flex-col items-center justify-center bg-slate-100 border-2 border-slate-300 rounded-2xl px-2 py-1.5 shadow-inner shrink-0" title="스페이스바를 누르면 점프해요!">
+        <svg class="w-20 sm:w-32 h-12 sm:h-16" viewBox="0 0 140 72" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="스페이스바를 누르면 점프">
+          <!-- 위로 향하는 점프 화살표 -->
+          <path d="M70 28V8M70 8L61 17M70 8L79 17" stroke="#e11d48" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <text x="95" y="19" fill="#e11d48" font-family="'Jua', sans-serif" font-size="13" font-weight="bold">점프!</text>
+          <!-- 입체 스페이스바 키보드 버튼 그림 -->
+          <rect x="8" y="34" width="124" height="32" rx="8" fill="#475569"/>
+          <rect x="8" y="30" width="124" height="30" rx="8" fill="#ffffff" stroke="#475569" stroke-width="2.5"/>
+          <line x1="46" y1="52" x2="94" y2="52" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round"/>
+          <text x="70" y="46" text-anchor="middle" fill="#1e293b" font-family="'Jua', sans-serif" font-size="13">SPACE BAR</text>
+        </svg>
+        <span class="text-[10px] sm:text-xs font-jua text-slate-700">누르면 점프!</span>
+      </div>
+
+      <!-- 중앙 조작 안내 (PC 키보드 안내) -->
+      <div class="flex flex-col items-center text-center text-slate-600 text-[11px] sm:text-xs font-bold">
+        <span class="hidden md:inline-block bg-slate-200 px-2.5 py-1 rounded-lg mb-1">⌨️ 방향키: 이동/사다리</span>
+        <span>🍎 남은 아이템: <strong id="ctrl-remaining-items" class="text-rose-600 text-xs sm:text-sm">10</strong>개</span>
+        <span class="text-[10px] sm:text-[11px] text-slate-500 mt-0.5">깃발까지 도달하세요!</span>
+      </div>
+
+      <!-- 우측 점프 버튼 -->
+      <div class="flex flex-col items-center shrink-0">
+        <button id="ctrl-jump" class="jump-btn w-16 sm:w-28 h-16 sm:h-24 rounded-full font-jua text-white text-base sm:text-2xl tracking-wider flex flex-col items-center justify-center">
+          <span>JUMP</span>
+          <span class="text-[10px] sm:text-xs font-sans font-bold opacity-90">점프!</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 4. 영단어 퀴즈 모달 (아이템 획득 시) ==================== -->
+  <div id="modal-quiz" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-40 flex items-center justify-center p-3">
+    <div class="w-full max-w-lg bg-white rounded-3xl p-5 sm:p-6 border-4 border-amber-400 game-shadow animate-pop relative">
+      <!-- 퀴즈 헤더 -->
+      <div class="flex justify-between items-center mb-3">
+        <span id="quiz-type-badge" class="bg-indigo-100 text-indigo-800 border-2 border-indigo-300 font-jua px-3 py-1 rounded-full text-xs sm:text-sm">
+          ✨ 영단어 퀴즈
+        </span>
+        <span class="font-jua text-amber-600 text-sm sm:text-base">
+          🍎 아이템 도전 (<span id="quiz-progress-num">1</span>/10)
+        </span>
+      </div>
+
+      <!-- 문제 영역 -->
+      <div class="bg-gradient-to-b from-sky-50 to-indigo-50 rounded-2xl p-4 sm:p-5 border-2 border-sky-200 text-center mb-4">
+        <p id="quiz-instruction" class="text-slate-600 font-bold text-xs sm:text-sm mb-2">알맞은 뜻을 고르세요!</p>
+        <div class="flex items-center justify-center gap-3">
+          <div id="quiz-question-text" class="font-jua text-3xl sm:text-4xl text-slate-900 break-words">apple</div>
+          <button id="btn-quiz-speak" onclick="QuizSys.speakCurrentWord()" class="btn-arcade bg-amber-400 hover:bg-amber-500 text-amber-950 w-11 h-11 rounded-full border-2 border-amber-600 flex items-center justify-center text-xl shrink-0" title="발음 다시 듣기">
+            🔊
+          </button>
+        </div>
+        <p id="quiz-sub-hint" class="text-indigo-600 font-bold text-sm mt-1.5 hidden"></p>
+      </div>
+
+      <!-- 4지선다 보기 영역 (유형 1, 2, 3) -->
+      <div id="quiz-choices-wrap" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <!-- JS로 버튼 4개 생성 -->
+      </div>
+
+      <!-- 스펠링 완성하기 영역 (유형 4) -->
+      <div id="quiz-spelling-wrap" class="hidden">
+        <div id="spelling-slots" class="flex flex-wrap justify-center gap-1.5 mb-3 min-h-[48px]"></div>
+        <div id="spelling-letters" class="flex flex-wrap justify-center gap-2 mb-3"></div>
+        <div class="flex justify-center gap-2">
+          <button id="btn-spelling-reset" onclick="QuizSys.resetSpelling()" class="btn-arcade bg-slate-200 hover:bg-slate-300 text-slate-800 font-jua px-4 py-2 rounded-xl border-2 border-slate-400 text-sm">
+            🔄 지우기
+          </button>
+          <button id="btn-spelling-submit" onclick="QuizSys.submitSpelling()" class="btn-arcade bg-emerald-500 hover:bg-emerald-600 text-white font-jua px-6 py-2 rounded-xl border-2 border-emerald-700 text-base">
+            ✅ 정답 확인!
+          </button>
+        </div>
+      </div>
+
+      <!-- 키보드 조작 안내 -->
+      <div id="quiz-key-hint" class="mt-3 text-center text-xs font-bold text-slate-500">
+        ⌨️ 키보드: <span class="text-indigo-600">방향키</span>로 이동 · <span class="text-amber-600">스페이스바</span>로 선택
+      </div>
+
+      <!-- 정답/오답 피드백 배너 -->
+      <div id="quiz-feedback" class="hidden mt-4 rounded-2xl p-3.5 text-center border-2">
+        <div id="quiz-feedback-title" class="font-jua text-xl sm:text-2xl mb-1"></div>
+        <div id="quiz-feedback-desc" class="font-bold text-sm sm:text-base mb-3"></div>
+        <button id="btn-quiz-continue" onclick="QuizSys.closeQuizAndResume()" class="btn-arcade w-full bg-amber-400 hover:bg-amber-500 text-amber-950 font-jua text-lg py-2.5 rounded-xl border-2 border-amber-600">
+          계속 달리기! 🏃‍♂️ (Enter)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 5. 레벨 결과 모달 (성공 / 8개 미만 실패) ==================== -->
+  <div id="modal-result" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-40 flex items-center justify-center p-3">
+    <div class="w-full max-w-md bg-white rounded-3xl p-6 border-4 border-amber-400 game-shadow text-center animate-pop">
+      <div id="result-emoji" class="text-6xl mb-2">🎉</div>
+      <h2 id="result-title" class="font-jua text-3xl text-slate-900 mb-2">게임 클리어!</h2>
+      <p id="result-desc" class="text-slate-600 font-bold text-sm sm:text-base mb-4 leading-relaxed"></p>
+
+      <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 mb-5">
+        <div class="text-sm font-bold text-amber-800 mb-1">이번 게임 획득 아이템</div>
+        <div class="font-jua text-4xl text-amber-600"><span id="result-score">8</span> / 10개</div>
+        <div class="text-xs font-bold text-slate-500 mt-1">(클리어 기준: 8개 이상 획득)</div>
+      </div>
+
+      <div id="result-buttons" class="flex flex-col gap-2.5">
+        <!-- JS로 동적 렌더링 -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 6. 단계(Stage) 클리어 특별 보상 화면 ==================== -->
+  <div id="modal-stage-reward" class="hidden fixed inset-0 bg-gradient-to-b from-indigo-950/95 to-purple-950/95 z-50 flex items-center justify-center p-3 overflow-y-auto">
+    <canvas id="confetti-canvas" class="fixed inset-0 pointer-events-none z-0"></canvas>
+    <div class="relative z-10 w-full max-w-lg bg-white rounded-3xl p-6 sm:p-8 border-4 border-amber-400 game-shadow text-center animate-pop my-auto">
+      <div class="inline-block bg-amber-400 text-amber-950 font-jua px-4 py-1 rounded-full text-sm mb-2 border-2 border-amber-600">
+        🎊 STAGE COMPLETE! 단계 완전 정복! 🎊
+      </div>
+      <h2 id="reward-stage-name" class="font-jua text-3xl sm:text-4xl text-indigo-900 mb-2">1단계: 초록 숲속 마을 정복!</h2>
+      <p class="text-slate-600 font-bold text-sm sm:text-base mb-4">10개의 모든 관문을 통과하고 200개의 영단어를 물리쳤어요!</p>
+
+      <!-- 트로피/배지 디스플레이 -->
+      <div class="bg-gradient-to-b from-amber-100 to-yellow-200 rounded-3xl p-5 border-4 border-amber-400 mb-5 animate-float">
+        <div id="reward-badge-icon" class="text-7xl mb-2 drop-shadow">🏅</div>
+        <div id="reward-badge-title" class="font-jua text-2xl text-amber-900">숲의 수호자 배지</div>
+        <div id="reward-badge-desc" class="text-xs sm:text-sm font-bold text-amber-800 mt-1">초록 숲속 마을의 영단어 몬스터들을 모두 물리친 용감한 영웅의 증표!</div>
+      </div>
+
+      <!-- 정복률 표시 -->
+      <div class="bg-slate-100 rounded-2xl p-3 border-2 border-slate-300 mb-3">
+        <div class="flex justify-between text-xs sm:text-sm font-bold text-slate-700 mb-1">
+          <span>단계 영단어 200개 정복 현황</span>
+          <span id="reward-mastery-text" class="text-emerald-600">200 / 200 단어 학습 완료!</span>
+        </div>
+        <div class="w-full bg-slate-300 h-3 rounded-full overflow-hidden">
+          <div id="reward-mastery-bar" class="bg-emerald-500 h-full rounded-full" style="width: 100%"></div>
+        </div>
+      </div>
+
+      <!-- 다음 단계 잠금해제 안내 배지 -->
+      <div id="reward-unlock-notice" class="bg-indigo-100 border-2 border-indigo-300 text-indigo-900 font-jua text-sm sm:text-base py-2 px-3 rounded-xl mb-4">
+        🔓 다음 단계가 잠금해제 되었어요!
+      </div>
+
+      <button id="btn-reward-next" onclick="GameApp.closeStageRewardModal()" class="btn-arcade w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white font-jua text-xl sm:text-2xl py-3.5 rounded-2xl border-4 border-emerald-800">
+        다음 단계로 출발! 🚀
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 7. 단어장 & 오답노트 모달 ==================== -->
+  <div id="modal-vocab" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-40 flex items-center justify-center p-3">
+    <div class="w-full max-w-2xl bg-white rounded-3xl p-4 sm:p-6 border-4 border-indigo-400 game-shadow flex flex-col max-h-[88vh]">
+      <div class="flex justify-between items-center mb-3">
+        <h2 class="font-jua text-2xl text-indigo-900">📖 초등 필수 800 영단어 도감</h2>
+        <button onclick="GameApp.closeVocabModal()" class="btn-arcade bg-slate-200 hover:bg-slate-300 text-slate-800 font-jua px-3.5 py-1.5 rounded-xl border-2 border-slate-400 text-sm">
+          ✖ 닫기
+        </button>
+      </div>
+
+      <!-- 필터 탭 -->
+      <div class="flex flex-wrap gap-1.5 mb-3">
+        <button onclick="VocabUI.setFilter('wrong')" id="vtab-wrong" class="font-jua px-3 py-1.5 rounded-xl text-xs sm:text-sm border-2 bg-rose-500 text-white border-rose-700">
+          ❌ 오답 노트 (<span id="wrong-count-badge">0</span>)
+        </button>
+        <button onclick="VocabUI.setFilter('0')" id="vtab-0" class="font-jua px-3 py-1.5 rounded-xl text-xs sm:text-sm border-2 bg-slate-100 text-slate-700 border-slate-300">
+          1단계 (200)
+        </button>
+        <button onclick="VocabUI.setFilter('1')" id="vtab-1" class="font-jua px-3 py-1.5 rounded-xl text-xs sm:text-sm border-2 bg-slate-100 text-slate-700 border-slate-300">
+          2단계 (200)
+        </button>
+        <button onclick="VocabUI.setFilter('2')" id="vtab-2" class="font-jua px-3 py-1.5 rounded-xl text-xs sm:text-sm border-2 bg-slate-100 text-slate-700 border-slate-300">
+          3단계 (200)
+        </button>
+        <button onclick="VocabUI.setFilter('3')" id="vtab-3" class="font-jua px-3 py-1.5 rounded-xl text-xs sm:text-sm border-2 bg-slate-100 text-slate-700 border-slate-300">
+          4단계 (200)
+        </button>
+      </div>
+
+      <!-- 검색창 -->
+      <input id="vocab-search" type="text" oninput="VocabUI.renderList()" placeholder="영어 단어 또는 한국어 뜻 검색..." class="w-full px-3.5 py-2 rounded-xl border-2 border-slate-300 text-sm font-bold mb-3 focus:outline-none focus:border-indigo-500" />
+
+      <!-- 단어 목록 리스트 -->
+      <div id="vocab-list-container" class="flex-1 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2 pr-1">
+        <!-- JS로 렌더링 -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 8. 커스텀 알림/확인 모달 (alert/confirm 대체) ==================== -->
+  <div id="modal-dialog" class="hidden fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-white rounded-3xl p-5 border-4 border-amber-400 game-shadow text-center animate-pop">
+      <div id="dialog-icon" class="text-4xl mb-2">💡</div>
+      <h3 id="dialog-title" class="font-jua text-2xl text-slate-900 mb-2">알림</h3>
+      <p id="dialog-message" class="text-slate-600 font-bold text-sm mb-5 leading-relaxed"></p>
+      <div id="dialog-actions" class="flex justify-center gap-3"></div>
+    </div>
+  </div>
+
+<script>
+/**
+ * ============================================================================
+ * 1. 초등 필수 800 영단어 데이터베이스 (단계별 200개 × 4단계 = 총 800개)
+ * ============================================================================
+ */
+const RAW_WORDS_STAGE_1 = [
+  ["apple","사과"],["banana","바나나"],["cat","고양이"],["dog","개"],["bird","새"],
+  ["fish","물고기"],["milk","우유"],["water","물"],["bread","빵"],["egg","달걀"],
+  ["book","책"],["pen","펜"],["pencil","연필"],["desk","책상"],["chair","의자"],
+  ["bag","가방"],["door","문"],["window","창문"],["bed","침대"],["house","집"],
+  ["mom","엄마"],["dad","아빠"],["baby","아기"],["boy","소년"],["girl","소녀"],
+  ["friend","친구"],["teacher","선생님"],["student","학생"],["king","왕"],["queen","여왕"],
+  ["red","빨간색"],["blue","파란색"],["yellow","노란색"],["green","초록색"],["black","검은색"],
+  ["white","흰색"],["pink","분홍색"],["orange","주황색"],["brown","갈색"],["purple","보라색"],
+  ["one","하나"],["two","둘"],["three","셋"],["four","넷"],["five","다섯"],
+  ["six","여섯"],["seven","일곱"],["eight","여덟"],["nine","아홉"],["ten","열"],
+  ["sun","태양"],["moon","달"],["star","별"],["sky","하늘"],["cloud","구름"],
+  ["rain","비"],["snow","눈"],["wind","바람"],["tree","나무"],["flower","꽃"],
+  ["grass","풀"],["leaf","나뭇잎"],["mountain","산"],["river","강"],["sea","바다"],
+  ["park","공원"],["school","학교"],["zoo","동물원"],["farm","농장"],["store","가게"],
+  ["car","자동차"],["bus","버스"],["train","기차"],["bike","자전거"],["boat","배"],
+  ["plane","비행기"],["ball","공"],["doll","인형"],["toy","장난감"],["game","게임"],
+  ["hat","모자"],["cap","야구모자"],["shirt","셔츠"],["pants","바지"],["shoes","신발"],
+  ["socks","양말"],["coat","코트"],["dress","드레스"],["watch","손목시계"],["ring","반지"],
+  ["eye","눈"],["nose","코"],["mouth","입"],["ear","귀"],["hand","손"],
+  ["foot","발"],["arm","팔"],["leg","다리"],["head","머리"],["hair","머리카락"],
+  ["lion","사자"],["tiger","호랑이"],["bear","곰"],["rabbit","토끼"],["monkey","원숭이"],
+  ["pig","돼지"],["cow","소"],["horse","말"],["sheep","양"],["duck","오리"],
+  ["chicken","닭"],["mouse","쥐"],["snake","뱀"],["frog","개구리"],["ant","개미"],
+  ["bee","벌"],["spider","거미"],["whale","고래"],["shark","상어"],["dolphin","돌고래"],
+  ["rice","밥/쌀"],["cake","케이크"],["candy","사탕"],["cookie","쿠키"],["ice cream","아이스크림"],
+  ["juice","주스"],["tea","차"],["soup","수프"],["meat","고기"],["cheese","치즈"],
+  ["grape","포도"],["peach","복숭아"],["melon","멜론"],["lemon","레몬"],["tomato","토마토"],
+  ["potato","감자"],["carrot","당근"],["onion","양파"],["corn","옥수수"],["bean","콩"],
+  ["big","큰"],["small","작은"],["long","긴"],["short","짧은"],["tall","키가 큰"],
+  ["happy","행복한"],["sad","슬픈"],["angry","화난"],["good","좋은"],["bad","나쁜"],
+  ["hot","뜨거운"],["cold","추운"],["warm","따뜻한"],["cool","시원한"],["new","새로운"],
+  ["old","오래된"],["fast","빠른"],["slow","느린"],["clean","깨끗한"],["dirty","더러운"],
+  ["run","달리다"],["walk","걷다"],["jump","점프하다"],["swim","수영하다"],["fly","날다"],
+  ["eat","먹다"],["drink","마시다"],["sleep","자다"],["sing","노래하다"],["dance","춤추다"],
+  ["read","읽다"],["write","쓰다"],["draw","그리다"],["play","놀다"],["study","공부하다"],
+  ["look","보다"],["listen","듣다"],["speak","말하다"],["smile","미소짓다"],["cry","울다"],
+  ["open","열다"],["close","닫다"],["come","오다"],["go","가다"],["stop","멈추다"],
+  ["sit","앉다"],["stand","서다"],["wash","씻다"],["help","돕다"],["love","사랑하다"],
+  ["day","낮/하루"],["night","밤"],["morning","아침"],["noon","정오"],["evening","저녁"],
+  ["today","오늘"],["tomorrow","내일"],["yesterday","어제"],["name","이름"],["time","시간"]
+];
+
+const RAW_WORDS_STAGE_2 = [
+  ["spring","봄"],["summer","여름"],["autumn","가을"],["winter","겨울"],["season","계절"],
+  ["weather","날씨"],["sunny","맑은"],["rainy","비 오는"],["cloudy","흐린"],["windy","바람 부는"],
+  ["snowy","눈 오는"],["foggy","안개 낀"],["storm","폭풍"],["thunder","천둥"],["lightning","번개"],
+  ["Monday","월요일"],["Tuesday","화요일"],["Wednesday","수요일"],["Thursday","목요일"],["Friday","금요일"],
+  ["Saturday","토요일"],["Sunday","일요일"],["week","주"],["month","달/개월"],["year","년"],
+  ["January","1월"],["February","2월"],["March","3월"],["April","4월"],["May","5월"],
+  ["June","6월"],["July","7월"],["August","8월"],["September","9월"],["October","10월"],
+  ["November","11월"],["December","12월"],["clock","벽시계"],["hour","시간(60분)"],["minute","분"],
+  ["doctor","의사"],["nurse","간호사"],["police","경찰"],["cook","요리사"],["farmer","농부"],
+  ["singer","가수"],["dancer","무용수"],["artist","화가"],["pilot","조종사"],["driver","운전사"],
+  ["bakery","빵집"],["bank","은행"],["hospital","병원"],["library","도서관"],["museum","박물관"],
+  ["market","시장"],["station","역"],["airport","공항"],["hotel","호텔"],["restaurant","식당"],
+  ["street","거리"],["road","도로"],["bridge","다리"],["corner","모퉁이"],["map","지도"],
+  ["classroom","교실"],["blackboard","칠판"],["chalk","분필"],["eraser","지우개"],["ruler","자"],
+  ["scissors","가위"],["glue","풀(접착제)"],["paper","종이"],["notebook","공책"],["crayon","크레용"],
+  ["math","수학"],["science","과학"],["music","음악"],["art","미술"],["history","역사"],
+  ["English","영어"],["Korean","한국어"],["homework","숙제"],["test","시험"],["grade","학년/성적"],
+  ["breakfast","아침식사"],["lunch","점심식사"],["dinner","저녁식사"],["snack","간식"],["spoon","숟가락"],
+  ["fork","포크"],["knife","칼"],["chopsticks","젓가락"],["cup","컵"],["glass","유리잔"],
+  ["plate","접시"],["bowl","그릇"],["bottle","병"],["kitchen","부엌"],["bathroom","화장실"],
+  ["bedroom","침실"],["living room","거실"],["garden","정원"],["roof","지붕"],["wall","벽"],
+  ["floor","바닥"],["stairs","계단"],["key","열쇠"],["lamp","램프"],["mirror","거울"],
+  ["soap","비누"],["towel","수건"],["brush","빗/솔"],["comb","빗"],["umbrella","우산"],
+  ["camera","카메라"],["phone","전화기"],["computer","컴퓨터"],["radio","라디오"],["television","텔레비전"],
+  ["strong","강한"],["weak","약한"],["heavy","무거운"],["light","가벼운"],["hard","단단한/어려운"],
+  ["soft","부드러운"],["sweet","달콤한"],["sour","신"],["salty","짠"],["bitter","쓴"],
+  ["hungry","배고픈"],["thirsty","목마른"],["tired","피곤한"],["sick","아픈"],["healthy","건강한"],
+  ["pretty","예쁜"],["cute","귀여운"],["handsome","잘생긴"],["kind","친절한"],["brave","용감한"],
+  ["smart","똑똑한"],["funny","웃긴"],["quiet","조용한"],["noisy","시끄러운"],["busy","바쁜"],
+  ["buy","사다"],["sell","팔다"],["pay","지불하다"],["money","돈"],["coin","동전"],
+  ["give","주다"],["take","가져가다"],["make","만들다"],["find","찾다"],["lose","잃어버리다"],
+  ["win","이기다"],["meet","만나다"],["visit","방문하다"],["call","전화하다/부르다"],["ask","묻다"],
+  ["answer","대답하다"],["teach","가르치다"],["learn","배우다"],["know","알다"],["think","생각하다"],
+  ["want","원하다"],["need","필요하다"],["like","좋아하다"],["hate","싫어하다"],["hope","희망하다"],
+  ["wait","기다리다"],["start","시작하다"],["finish","끝내다"],["clean","청소하다"],["cook","요리하다"],
+  ["wear","입다"],["put","놓다"],["get","얻다"],["keep","유지하다"],["send","보내다"],
+  ["left","왼쪽"],["right","오른쪽"],["front","앞"],["back","뒤"],["middle","가운데"],
+  ["inside","안쪽"],["outside","바깥쪽"],["top","꼭대기"],["bottom","바닥/맨 아래"],["side","옆"]
+];
+
+const RAW_WORDS_STAGE_3 = [
+  ["earth","지구"],["world","세계"],["country","나라"],["city","도시"],["town","마을"],
+  ["village","시골 마을"],["island","섬"],["beach","해변"],["desert","사막"],["forest","숲"],
+  ["jungle","정글"],["lake","호수"],["pond","연못"],["waterfall","폭포"],["wave","파도"],
+  ["stone","돌"],["rock","바위"],["sand","모래"],["soil","흙"],["fire","불"],
+  ["smoke","연기"],["air","공기"],["ice","얼음"],["steam","증기"],["shadow","그림자"],
+  ["east","동쪽"],["west","서쪽"],["south","남쪽"],["north","북쪽"],["direction","방향"],
+  ["spring","샘물"],["cave","동굴"],["valley","계곡"],["hill","언덕"],["field","들판"],
+  ["animal","동물"],["insect","곤충"],["butterfly","나비"],["dragonfly","잠자리"],["beetle","딱정벌레"],
+  ["eagle","독수리"],["owl","부엉이"],["penguin","펭귄"],["swan","백조"],["parrot","앵무새"],
+  ["elephant","코끼리"],["giraffe","기린"],["zebra","얼룩말"],["hippo","하마"],["rhino","코뿔소"],
+  ["camel","낙타"],["kangaroo","캥거루"],["koala","코알라"],["panda","판다"],["wolf","늑대"],
+  ["fox","여우"],["deer","사슴"],["squirrel","다람쥐"],["bat","박쥐"],["turtle","거북이"],
+  ["crocodile","악어"],["octopus","문어"],["crab","게"],["shrimp","새우"],["shell","조개껍데기"],
+  ["family","가족"],["parent","부모"],["grandmother","할머니"],["grandfather","할아버지"],["uncle","삼촌"],
+  ["aunt","이모/고모"],["cousin","사촌"],["brother","형/오빠/남동생"],["sister","누나/언니/여동생"],["neighbor","이웃"],
+  ["person","사람"],["people","사람들"],["child","어린이"],["adult","어른"],["crowd","군중"],
+  ["body","몸"],["face","얼굴"],["forehead","이마"],["cheek","뺨"],["chin","턱"],
+  ["neck","목"],["shoulder","어깨"],["chest","가슴"],["stomach","배/위"],["back","등"],
+  ["finger","손가락"],["thumb","엄지손가락"],["knee","무릎"],["toe","발가락"],["heart","심장/마음"],
+  ["voice","목소리"],["sound","소리"],["noise","소음"],["song","노래"],["story","이야기"],
+  ["letter","편지/글자"],["word","단어"],["sentence","문장"],["page","페이지"],["news","뉴스"],
+  ["movie","영화"],["photo","사진"],["picture","그림"],["color","색깔"],["shape","모양"],
+  ["circle","원"],["square","정사각형"],["triangle","삼각형"],["line","선"],["dot","점"],
+  ["dream","꿈"],["wish","소원"],["luck","행운"],["joy","기쁨"],["fear","두려움"],
+  ["anger","분노"],["surprise","놀라움"],["peace","평화"],["smile","웃음"],["tear","눈물"],
+  ["excited","신난"],["bored","지루한"],["scared","무서워하는"],["surprised","놀란"],["proud","자랑스러운"],
+  ["shy","수줍어하는"],["lazy","게으른"],["diligent","부지런한"],["honest","정직한"],["polite","예의 바른"],
+  ["careful","조심스러운"],["dangerous","위험한"],["safe","안전한"],["famous","유명한"],["popular","인기 있는"],
+  ["rich","부유한"],["poor","가난한"],["cheap","싼"],["expensive","비싼"],["free","자유로운/무료의"],
+  ["full","가득 찬"],["empty","비어 있는"],["same","같은"],["different","다른"],["special","특별한"],
+  ["climb","오르다"],["fall","떨어지다"],["throw","던지다"],["catch","잡다"],["kick","차다"],
+  ["hit","치다"],["push","밀다"],["pull","당기다"],["carry","나르다"],["hold","쥐다"],
+  ["cut","자르다"],["break","부수다"],["fix","고치다"],["build","짓다"],["paint","칠하다"],
+  ["plant","심다"],["grow","자라다"],["pick","줍다/고르다"],["drop","떨어뜨리다"],["hide","숨다"],
+  ["show","보여주다"],["follow","따라가다"],["lead","이끌다"],["chase","뒤쫓다"],["escape","탈출하다"],
+  ["travel","여행하다"],["arrive","도착하다"],["leave","떠나다"],["return","돌아오다"],["stay","머무르다"],
+  ["always","항상"],["usually","보통"],["often","자주"],["sometimes","가끔"],["never","결코 ~않다"],
+  ["early","일찍"],["late","늦게"],["soon","곧"],["now","지금"],["already","이미"]
+];
+
+const RAW_WORDS_STAGE_4 = [
+  ["universe","우주"],["space","공간/우주"],["planet","행성"],["rocket","로켓"],["astronaut","우주비행사"],
+  ["telescope","망원경"],["science","과학"],["experiment","실험"],["energy","에너지"],["electricity","전기"],
+  ["magnet","자석"],["gravity","중력"],["machine","기계"],["robot","로봇"],["engine","엔진"],
+  ["wheel","바퀴"],["tool","도구"],["hammer","망치"],["nail","못"],["ladder","사다리"],
+  ["treasure","보물"],["monster","괴물"],["dragon","용"],["giant","거인"],["witch","마녀"],
+  ["wizard","마법사"],["magic","마법"],["sword","검"],["shield","방패"],["castle","성"],
+  ["prince","왕자"],["princess","공주"],["knight","기사"],["hero","영웅"],["adventure","모험"],
+  ["secret","비밀"],["mystery","신비"],["puzzle","퍼즐"],["maze","미로"],["trap","함정"],
+  ["future","미래"],["past","과거"],["present","현재"],["century","세기"],["memory","기억"],
+  ["idea","생각/아이디어"],["reason","이유"],["problem","문제"],["solution","해결책"],["result","결과"],
+  ["example","예시"],["rule","규칙"],["law","법"],["right","권리/옳은"],["duty","의무"],
+  ["culture","문화"],["tradition","전통"],["festival","축제"],["holiday","휴일"],["birthday","생일"],
+  ["present","선물"],["balloon","풍선"],["candle","양초"],["ribbon","리본"],["card","카드"],
+  ["concert","음악회"],["instrument","악기"],["piano","피아노"],["guitar","기타"],["violin","바이올린"],
+  ["drum","드럼"],["flute","플루트"],["trumpet","트럼펫"],["band","밴드"],["stage","무대"],
+  ["sport","스포츠"],["soccer","축구"],["baseball","야구"],["basketball","농구"],["tennis","테니스"],
+  ["golf","골프"],["skating","스케이트"],["skiing","스키"],["team","팀"],["player","선수"],
+  ["coach","코치"],["stadium","경기장"],["score","점수"],["medal","메달"],["trophy","트로피"],
+  ["champion","챔피언"],["victory","승리"],["practice","연습"],["exercise","운동"],["health","건강"],
+  ["medicine","약"],["dentist","치과의사"],["fever","열"],["cough","기침"],["headache","두통"],
+  ["toothache","치통"],["band-aid","반창고"],["vitamin","비타민"],["habit","습관"],["diet","식단"],
+  ["environment","환경"],["nature","자연"],["pollution","오염"],["recycle","재활용하다"],["protect","보호하다"],
+  ["save","구하다/절약하다"],["waste","낭비하다"],["plant","식물/공장"],["oxygen","산소"],["climate","기후"],
+  ["temperature","온도"],["degree","도(온도/각도)"],["million","백만"],["thousand","천"],["hundred","백"],
+  ["half","절반"],["quarter","4분의 1"],["pair","한 쌍"],["dozen","12개(다스)"],["amount","양"],
+  ["important","중요한"],["necessary","필요한"],["possible","가능한"],["impossible","불가능한"],["difficult","어려운"],
+  ["easy","쉬운"],["simple","간단한"],["complex","복잡한"],["strange","이상한"],["curious","호기심 많은"],
+  ["wonderful","훌륭한"],["fantastic","환상적인"],["terrible","끔찍한"],["horrible","무서운"],["excellent","뛰어난"],
+  ["perfect","완벽한"],["useful","유용한"],["useless","쓸모없는"],["modern","현대의"],["ancient","고대의"],
+  ["believe","믿다"],["understand","이해하다"],["remember","기억하다"],["forget","잊다"],["decide","결정하다"],
+  ["choose","선택하다"],["agree","동의하다"],["promise","약속하다"],["explain","설명하다"],["describe","묘사하다"],
+  ["invent","발명하다"],["discover","발견하다"],["create","창조하다"],["imagine","상상하다"],["prepare","준비하다"],
+  ["share","나누다"],["join","가입하다/함께하다"],["celebrate","축하하다"],["cheer","응원하다"],["respect","존중하다"],
+  ["forgive","용서하다"],["thank","감사하다"],["apologize","사과하다"],["warn","경고하다"],["succeed","성공하다"],
+  ["fail","실패하다"],["try","노력하다/시도하다"],["change","바꾸다"],["grow","성장하다"],["become","~이 되다"],
+  ["together","함께"],["alone","혼자"],["perhaps","아마도"],["certainly","확실히"],["especially","특히"],
+  ["finally","마침내"],["suddenly","갑자기"],["quietly","조용히"],["quickly","빠르게"],["slowly","천천히"]
+];
+
+const STAGES_META = [
+  {
+    id: 0,
+    name: "1단계: 초록 숲속 마을",
+    shortName: "1단계: 숲속 마을",
+    desc: "기초 필수 200단어 (동물, 가족, 색깔, 음식, 기초 동사)",
+    themeBg: "from-emerald-500 to-green-600",
+    borderCol: "border-emerald-700",
+    skyTop: "#7dd3fc",
+    skyBot: "#bbf7d0",
+    platColor: "#15803d",
+    platTop: "#4ade80",
+    ladderColor: "#b45309",
+    badgeIcon: "🏅",
+    badgeTitle: "숲의 수호자 배지",
+    badgeDesc: "초록 숲속 마을의 영단어 몬스터들을 모두 물리친 용감한 영웅의 증표!"
+  },
+  {
+    id: 1,
+    name: "2단계: 반짝이는 수정 동굴",
+    shortName: "2단계: 수정 동굴",
+    desc: "초등 중급 200단어 (날씨, 요일, 직업, 학교, 형용사)",
+    themeBg: "from-cyan-500 to-blue-600",
+    borderCol: "border-blue-800",
+    skyTop: "#1e1b4b",
+    skyBot: "#312e81",
+    platColor: "#0284c7",
+    platTop: "#38bdf8",
+    ladderColor: "#f59e0b",
+    badgeIcon: "👑",
+    badgeTitle: "수정 탐험가 왕관",
+    badgeDesc: "어둡고 신비한 수정 동굴의 200개 영단어 보석을 모두 모은 탐험가 왕관!"
+  },
+  {
+    id: 2,
+    name: "3단계: 하늘 위 구름 성",
+    shortName: "3단계: 구름 성",
+    desc: "초등 심화 200단어 (자연, 세계, 감정, 신체, 동작)",
+    themeBg: "from-sky-400 to-indigo-500",
+    borderCol: "border-indigo-700",
+    skyTop: "#38bdf8",
+    skyBot: "#f0f9ff",
+    platColor: "#6366f1",
+    platTop: "#c7d2fe",
+    ladderColor: "#eab308",
+    badgeIcon: "🪽",
+    badgeTitle: "구름 기사 날개",
+    badgeDesc: "하늘 높이 떠 있는 구름 성을 정복하고 얻은 전설의 빛나는 날개!"
+  },
+  {
+    id: 3,
+    name: "4단계: 몬스터 마왕의 성",
+    shortName: "4단계: 마왕의 성",
+    desc: "초등 완성 200단어 (우주, 과학, 문화, 스포츠, 추상 개념)",
+    themeBg: "from-rose-500 to-purple-700",
+    borderCol: "border-purple-900",
+    skyTop: "#4c0519",
+    skyBot: "#881337",
+    platColor: "#9333ea",
+    platTop: "#f43f5e",
+    ladderColor: "#fbbf24",
+    badgeIcon: "🏆",
+    badgeTitle: "전설의 영단어 마스터 트로피",
+    badgeDesc: "초등 필수 800 영단어를 모두 정복하고 마왕을 물리친 최고의 챔피언 트로피!"
+  }
+];
+
+const LEVEL_NAMES = [
+  "입구 오솔길", "통나무 다리", "돌계단 언덕", "갈림길 사다리", "몬스터 감시초소",
+  "보물 창고 앞", "흔들리는 발판", "지하 비밀통로", "성문 앞 결전", "보스 몬스터의 방"
+];
+
+const WORD_BANK = [
+  RAW_WORDS_STAGE_1.slice(0, 200).map((w, idx) => ({ id: `0-${idx}`, stage: 0, en: w[0], ko: w[1] })),
+  RAW_WORDS_STAGE_2.slice(0, 200).map((w, idx) => ({ id: `1-${idx}`, stage: 1, en: w[0], ko: w[1] })),
+  RAW_WORDS_STAGE_3.slice(0, 200).map((w, idx) => ({ id: `2-${idx}`, stage: 2, en: w[0], ko: w[1] })),
+  RAW_WORDS_STAGE_4.slice(0, 200).map((w, idx) => ({ id: `3-${idx}`, stage: 3, en: w[0], ko: w[1] }))
+];
+
+/**
+ * ============================================================================
+ * 2. 사운드 & TTS 매니저 (Web Audio API 합성 BGM/SFX + Web Speech API 원어민 발음)
+ * ============================================================================
+ */
+const AudioSys = {
+  ctx: null,
+  isMuted: false,
+  bgmTimer: null,
+  bgmStep: 0,
+  isBgmPlaying: false,
+
+  init() {
+    try {
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) this.ctx = new AudioCtx();
+      }
+      if (this.ctx && this.ctx.state === "suspended") {
+        this.ctx.resume();
+      }
+    } catch (e) {
+      // 오디오 초기화 오류 무시
+    }
+  },
+
+  toggleMute() {
+    this.isMuted = !this.isMuted;
+    const icon = this.isMuted ? "🔇" : "🔊";
+    const text = this.isMuted ? "소리 OFF" : "소리 ON";
+    const tIcon = document.getElementById("sound-icon-title");
+    const tText = document.getElementById("sound-text-title");
+    if (tIcon) tIcon.textContent = icon;
+    if (tText) tText.textContent = text;
+    document.querySelectorAll(".sound-icon-sync").forEach(el => {
+      el.textContent = icon;
+    });
+
+    if (this.isMuted) {
+      this.stopBgm();
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+    } else {
+      this.init();
+      this.playTone(523.25, "sine", 0.1, 0.15);
+      const gameScreen = document.getElementById("screen-game");
+      if (gameScreen && !gameScreen.classList.contains("hidden")) {
+        this.startBgm();
+      }
+    }
+  },
+
+  playTone(freq, type = "square", duration = 0.12, vol = 0.12, delay = 0) {
+    if (this.isMuted) return;
+    this.init();
+    if (!this.ctx) return;
+
+    try {
+      const now = this.ctx.currentTime + delay;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration);
+    } catch (e) {
+      // 사운드 재생 예외 무시
+    }
+  },
+
+  playJump() {
+    if (this.isMuted) return;
+    this.init();
+    if (!this.ctx) return;
+    try {
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "square";
+      osc.frequency.setValueAtTime(220, now);
+      osc.frequency.exponentialRampToValueAtTime(580, now + 0.16);
+      gain.gain.setValueAtTime(0.1, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.17);
+    } catch (e) {}
+  },
+
+  playLadder() {
+    this.playTone(330 + (Math.random() * 60), "triangle", 0.06, 0.06);
+  },
+
+  playItemTouch() {
+    this.playTone(587.33, "sine", 0.1, 0.15, 0);
+    this.playTone(880, "sine", 0.15, 0.15, 0.08);
+  },
+
+  playCorrect() {
+    this.playTone(523.25, "triangle", 0.14, 0.18, 0);
+    this.playTone(659.25, "triangle", 0.14, 0.18, 0.11);
+    this.playTone(783.99, "triangle", 0.14, 0.18, 0.22);
+    this.playTone(1046.5, "triangle", 0.3, 0.2, 0.33);
+  },
+
+  playWrong() {
+    this.playTone(200, "sawtooth", 0.22, 0.15, 0);
+    this.playTone(155, "sawtooth", 0.32, 0.15, 0.18);
+  },
+
+  playHurt() {
+    this.playTone(300, "sawtooth", 0.12, 0.18, 0);
+    this.playTone(180, "sawtooth", 0.25, 0.18, 0.1);
+  },
+
+  playFanfare() {
+    const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+    const times = [0, 0.12, 0.24, 0.36, 0.54, 0.68];
+    const durs  = [0.11, 0.11, 0.11, 0.16, 0.12, 0.45];
+    notes.forEach((n, i) => this.playTone(n, "triangle", durs[i], 0.2, times[i]));
+  },
+
+  startBgm() {
+    if (this.isMuted || this.isBgmPlaying) return;
+    this.init();
+    this.isBgmPlaying = true;
+    this.bgmStep = 0;
+    const melody = [
+      261.63, 329.63, 392.00, 329.63, 293.66, 349.23, 440.00, 349.23,
+      329.63, 392.00, 493.88, 392.00, 523.25, 0,      392.00, 0,
+      440.00, 392.00, 349.23, 329.63, 293.66, 329.63, 349.23, 293.66,
+      261.63, 329.63, 392.00, 293.66, 261.63, 0,      261.63, 0
+    ];
+    this.bgmTimer = setInterval(() => {
+      if (this.isMuted || !this.isBgmPlaying) return;
+      const freq = melody[this.bgmStep % melody.length];
+      if (freq > 0) {
+        this.playTone(freq, "triangle", 0.16, 0.045);
+      }
+      this.bgmStep++;
+    }, 230);
+  },
+
+  stopBgm() {
+    this.isBgmPlaying = false;
+    if (this.bgmTimer) {
+      clearInterval(this.bgmTimer);
+      this.bgmTimer = null;
+    }
+  },
+
+  speakWord(text) {
+    if (this.isMuted) return;
+    if (!("speechSynthesis" in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "en-US";
+      utter.rate = 0.88;
+      utter.pitch = 1.05;
+      window.speechSynthesis.speak(utter);
+    } catch (e) {
+      // TTS 미지원 환경 무시
+    }
+  }
+};
+
+/**
+ * ============================================================================
+ * 3. 로컬 저장소 (localStorage) 상태 관리
+ * ============================================================================
+ */
+const STORAGE_KEY = "monster_word_arcade_v1";
+
+const SaveData = {
+  state: {
+    unlockedStage: 0,       // 0 ~ 3 (잠금해제된 최고 단계)
+    unlockedLevel: 0,       // 현재 최고 단계에서 잠금해제된 레벨 (0 ~ 9)
+    levelStars: {},         // "0-0": 9 (각 레벨별 최고 획득 아이템 수)
+    stageBadges: [false, false, false, false],
+    masteredWordIds: [],    // 맞힌 단어 ID 목록
+    wrongWordIds: []        // 틀린 단어 ID 목록 (오답노트)
+  },
+
+  load() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        this.state = {
+          unlockedStage: typeof parsed.unlockedStage === "number" ? parsed.unlockedStage : 0,
+          unlockedLevel: typeof parsed.unlockedLevel === "number" ? parsed.unlockedLevel : 0,
+          levelStars: parsed.levelStars || {},
+          stageBadges: Array.isArray(parsed.stageBadges) ? parsed.stageBadges : [false, false, false, false],
+          masteredWordIds: Array.isArray(parsed.masteredWordIds) ? parsed.masteredWordIds : [],
+          wrongWordIds: Array.isArray(parsed.wrongWordIds) ? parsed.wrongWordIds : []
+        };
+      }
+    } catch (e) {
+      // 로컬스토리지 접근 불가 환경 대비
+    }
+  },
+
+  save() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
+    } catch (e) {
+      // 저장 용량 초과 등 예외 무시
+    }
+  },
+
+  reset() {
+    this.state = {
+      unlockedStage: 0,
+      unlockedLevel: 0,
+      levelStars: {},
+      stageBadges: [false, false, false, false],
+      masteredWordIds: [],
+      wrongWordIds: []
+    };
+    this.save();
+  },
+
+  recordWordResult(wordId, isCorrect) {
+    if (isCorrect) {
+      if (!this.state.masteredWordIds.includes(wordId)) {
+        this.state.masteredWordIds.push(wordId);
+      }
+      this.state.wrongWordIds = this.state.wrongWordIds.filter(id => id !== wordId);
+    } else {
+      if (!this.state.wrongWordIds.includes(wordId)) {
+        this.state.wrongWordIds.push(wordId);
+      }
+    }
+    this.save();
+  },
+
+  completeLevel(stageIdx, levelIdx, itemsGot) {
+    const key = `${stageIdx}-${levelIdx}`;
+    const prevBest = this.state.levelStars[key] || 0;
+    if (itemsGot > prevBest) {
+      this.state.levelStars[key] = itemsGot;
+    }
+
+    let stageJustCompleted = false;
+
+    // 다음 레벨 또는 다음 단계 잠금해제
+    if (stageIdx === this.state.unlockedStage && levelIdx === this.state.unlockedLevel) {
+      if (levelIdx < 9) {
+        this.state.unlockedLevel = levelIdx + 1;
+      } else {
+        // 10번째 게임(index 9) 클리어 -> 단계 클리어 및 다음 단계 잠금해제!
+        this.state.stageBadges[stageIdx] = true;
+        stageJustCompleted = true;
+        if (stageIdx < 3) {
+          this.state.unlockedStage = stageIdx + 1;
+          this.state.unlockedLevel = 0;
+        }
+      }
+    } else if (levelIdx === 9 && !this.state.stageBadges[stageIdx]) {
+      this.state.stageBadges[stageIdx] = true;
+      stageJustCompleted = true;
+    }
+
+    this.save();
+    return stageJustCompleted;
+  }
+};
+
+/**
+ * ============================================================================
+ * 4. 타이틀 화면 애니메이션 (용사 & 몬스터 & 사과)
+ * ============================================================================
+ */
+const TitleAnim = {
+  rafId: null,
+  tick: 0,
+
+  start() {
+    this.stop();
+    const loop = () => {
+      this.render();
+      this.tick += 0.05;
+      this.rafId = requestAnimationFrame(loop);
+    };
+    loop();
+  },
+
+  stop() {
+    if (this.rafId) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+  },
+
+  render() {
+    const canvas = document.getElementById("title-canvas");
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
+    if (canvas.width !== Math.floor(rect.width) || canvas.height !== Math.floor(rect.height)) {
+      canvas.width = Math.floor(rect.width);
+      canvas.height = Math.floor(rect.height);
+    }
+
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    // 구름 배경
+    ctx.fillStyle = "rgba(255,255,255,0.75)";
+    const c1x = ((this.tick * 12) % (w + 120)) - 60;
+    const c2x = (((this.tick * 8) + w * 0.5) % (w + 120)) - 60;
+    this.drawCloud(ctx, c1x, h * 0.24, 1);
+    this.drawCloud(ctx, c2x, h * 0.36, 0.8);
+
+    // 바닥 플랫폼
+    const groundY = h * 0.78;
+    ctx.fillStyle = "#15803d";
+    ctx.fillRect(0, groundY, w, h - groundY);
+    ctx.fillStyle = "#4ade80";
+    ctx.fillRect(0, groundY, w, 8);
+
+    // 용사 캐릭터 (왼쪽에서 점프하며 달리기)
+    const heroX = w * 0.24;
+    const heroJump = Math.abs(Math.sin(this.tick * 1.6)) * 22;
+    const heroY = groundY - 34 - heroJump;
+    this.drawHero(ctx, heroX, heroY, this.tick);
+
+    // 중간 영단어 사과 아이템 (둥둥 떠다님)
+    const itemX = w * 0.5;
+    const itemY = groundY - 36 + Math.sin(this.tick * 2) * 6;
+    ctx.font = "28px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("🍎", itemX, itemY);
+    ctx.fillStyle = "#1e293b";
+    ctx.font = "bold 12px 'Jua', sans-serif";
+    ctx.fillText("WORD!", itemX, itemY - 24);
+
+    // 몬스터 캐릭터 (오른쪽에서 통통 튀기)
+    const monX = w * 0.76 + Math.sin(this.tick * 1.2) * 18;
+    const monY = groundY - 36 - Math.abs(Math.cos(this.tick * 1.8)) * 12;
+    this.drawMonster(ctx, monX, monY, this.tick);
+  },
+
+  drawCloud(ctx, x, y, s) {
+    ctx.beginPath();
+    ctx.arc(x, y, 16 * s, 0, Math.PI * 2);
+    ctx.arc(x + 15 * s, y - 5 * s, 20 * s, 0, Math.PI * 2);
+    ctx.arc(x + 32 * s, y, 15 * s, 0, Math.PI * 2);
+    ctx.fill();
+  },
+
+  drawHero(ctx, x, y, t) {
+    // 망토
+    ctx.fillStyle = "#ef4444";
+    ctx.beginPath();
+    ctx.moveTo(x - 6, y + 10);
+    ctx.lineTo(x - 20, y + 26 + Math.sin(t * 4) * 3);
+    ctx.lineTo(x - 4, y + 28);
+    ctx.fill();
+
+    // 몸통
+    ctx.fillStyle = "#3b82f6";
+    ctx.beginPath();
+    ctx.roundRect(x - 10, y + 10, 20, 18, 5);
+    ctx.fill();
+
+    // 얼굴
+    ctx.fillStyle = "#fde68a";
+    ctx.beginPath();
+    ctx.arc(x, y + 4, 11, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 모자
+    ctx.fillStyle = "#f59e0b";
+    ctx.beginPath();
+    ctx.arc(x, y + 1, 11, Math.PI, 0);
+    ctx.fill();
+    ctx.fillRect(x - 2, y - 2, 16, 4);
+
+    // 눈
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(x + 3, y + 2, 3, 4);
+  },
+
+  drawMonster(ctx, x, y, t) {
+    // 몬스터 몸통
+    ctx.fillStyle = "#9333ea";
+    ctx.beginPath();
+    ctx.arc(x, y + 16, 18, Math.PI, 0);
+    ctx.lineTo(x + 18, y + 32);
+    ctx.lineTo(x - 18, y + 32);
+    ctx.closePath();
+    ctx.fill();
+
+    // 뿔
+    ctx.fillStyle = "#fbbf24";
+    ctx.beginPath();
+    ctx.moveTo(x - 12, y + 4);
+    ctx.lineTo(x - 16, y - 7);
+    ctx.lineTo(x - 5, y + 1);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(x + 12, y + 4);
+    ctx.lineTo(x + 16, y - 7);
+    ctx.lineTo(x + 5, y + 1);
+    ctx.fill();
+
+    // 눈
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(x - 6, y + 14, 5, 0, Math.PI * 2);
+    ctx.arc(x + 6, y + 14, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#ef4444";
+    ctx.beginPath();
+    ctx.arc(x - 7, y + 14, 2.5, 0, Math.PI * 2);
+    ctx.arc(x + 5, y + 14, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+};
+
+/**
+ * ============================================================================
+ * 5. 동키콩 스타일 인게임 아케이드 엔진
+ * ============================================================================
+ */
+const ArcadeGame = {
+  // 가상 해상도 800 x 600 (어떤 화면 크기에서도 비율 유지하며 반응형 렌더링)
+  W: 800,
+  H: 600,
+  stageIdx: 0,
+  levelIdx: 0,
+  isRunning: false,
+  isPaused: false,
+  rafId: null,
+  lastTime: 0,
+
+  // 게임 진행 수치
+  itemsGot: 0,
+  itemsVisited: 0,
+  hearts: 3,
+  invulnTimer: 0,
+  tick: 0,
+
+  // 입력 상태
+  keys: { left: false, right: false, up: false, down: false, jump: false },
+
+  // 엔티티
+  player: {
+    x: 60, y: 500, w: 30, h: 38,
+    vx: 0, vy: 0,
+    onGround: false,
+    onLadder: false,
+    facing: 1
+  },
+  platforms: [],
+  ladders: [],
+  items: [],
+  monsters: [],
+  goal: { x: 700, y: 72, w: 40, h: 52 },
+  boss: { x: 640, y: 68 },
+
+  startLevel(stageIdx, levelIdx) {
+    this.stageIdx = stageIdx;
+    this.levelIdx = levelIdx;
+    this.isRunning = true;
+    this.isPaused = false;
+    this.itemsGot = 0;
+    this.itemsVisited = 0;
+    this.hearts = 3;
+    this.invulnTimer = 0;
+    this.tick = 0;
+    this.keys = { left: false, right: false, up: false, down: false, jump: false };
+
+    this.buildStageLayout(stageIdx, levelIdx);
+    this.resetPlayerToStart();
+    this.updateHud();
+
+    // 안내 토스트 잠깐 보여주기
+    const toast = document.getElementById("game-toast");
+    if (toast) {
+      toast.textContent = "아이템 8개 이상 모아서 깃발로 가세요!";
+      toast.classList.remove("hidden");
+      setTimeout(() => toast.classList.add("hidden"), 3200);
+    }
+
+    AudioSys.startBgm();
+    this.lastTime = performance.now();
+    this.stopLoop();
+    const loop = (now) => {
+      const dt = Math.min((now - this.lastTime) / 1000, 0.05);
+      this.lastTime = now;
+      if (this.isRunning && !this.isPaused) {
+        this.update(dt);
+        this.render();
+      } else if (this.isRunning && this.isPaused) {
+        this.render();
+      }
+      this.rafId = requestAnimationFrame(loop);
+    };
+    this.rafId = requestAnimationFrame(loop);
+  },
+
+  stopLoop() {
+    if (this.rafId) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+  },
+
+  stopGame() {
+    this.isRunning = false;
+    this.stopLoop();
+    AudioSys.stopBgm();
+  },
+
+  resetPlayerToStart() {
+    this.player.x = 55;
+    this.player.y = 510;
+    this.player.vx = 0;
+    this.player.vy = 0;
+    this.player.onGround = false;
+    this.player.onLadder = false;
+    this.player.facing = 1;
+    this.invulnTimer = 1.2;
+  },
+
+  buildStageLayout(stageIdx, levelIdx) {
+    // 동키콩 스타일의 5층 지그재그 발판 + 사다리 구조 (레벨마다 사다리/아이템/몬스터 패턴 변화)
+    const alt = levelIdx % 2 === 0;
+    this.platforms = [
+      // 1층 (바닥 전체)
+      { x: 20, y: 555, w: 760, h: 22 },
+      // 2층
+      { x: 20, y: 445, w: 660, h: 18 },
+      // 3층
+      { x: 120, y: 335, w: 660, h: 18 },
+      // 4층
+      { x: 20, y: 225, w: 660, h: 18 },
+      // 5층 (꼭대기 깃발 & 몬스터 보스 층)
+      { x: 140, y: 120, w: 620, h: 18 }
+    ];
+
+    this.ladders = [
+      // 1층 -> 2층
+      { x: alt ? 610 : 540, y: 445, w: 34, h: 110 },
+      { x: alt ? 260 : 340, y: 445, w: 34, h: 110 },
+      // 2층 -> 3층
+      { x: alt ? 160 : 210, y: 335, w: 34, h: 110 },
+      { x: alt ? 480 : 430, y: 335, w: 34, h: 110 },
+      // 3층 -> 4층
+      { x: alt ? 610 : 560, y: 225, w: 34, h: 110 },
+      { x: alt ? 310 : 260, y: 225, w: 34, h: 110 },
+      // 4층 -> 5층
+      { x: alt ? 180 : 220, y: 120, w: 34, h: 105 },
+      { x: alt ? 460 : 510, y: 120, w: 34, h: 105 }
+    ];
+
+    // 꼭대기 깃발 & 보스 위치
+    this.goal = { x: 700, y: 66, w: 42, h: 54 };
+    this.boss = { x: 635, y: 64 };
+
+    // 해당 단계(200단어)에서 이번 레벨(levelIdx 0~9)에 해당하는 20단어 풀 중 10개 랜덤 추출
+    const stageWords = WORD_BANK[stageIdx];
+    const startIdx = levelIdx * 20;
+    const levelPool = stageWords.slice(startIdx, startIdx + 20);
+    const shuffledPool = [...levelPool].sort(() => Math.random() - 0.5).slice(0, 10);
+
+    // 한 게임에 정확히 10개의 아이템 배치 (층별로 골고루 2개씩 배치)
+    const itemCoords = [
+      { x: 240, y: 515 }, { x: 470, y: 515 },
+      { x: 500, y: 405 }, { x: 110, y: 405 },
+      { x: 280, y: 295 }, { x: 670, y: 295 },
+      { x: 500, y: 185 }, { x: 110, y: 185 },
+      { x: 330, y: 80  }, { x: 540, y: 80  }
+    ];
+
+    const itemIcons = ["🍎", "🍌", "🍇", "🍓", "🍊", "🍉", "🍑", "🍍", "🍒", "⭐"];
+    this.items = itemCoords.map((pos, idx) => ({
+      id: idx,
+      x: pos.x,
+      y: pos.y,
+      r: 18,
+      icon: itemIcons[idx % itemIcons.length],
+      wordObj: shuffledPool[idx],
+      collected: false,
+      resolved: false
+    }));
+
+    // 순찰 몬스터 배치 (단계가 올라갈수록 약간씩 빨라짐)
+    const baseSpeed = 75 + stageIdx * 16 + (levelIdx * 2);
+    this.monsters = [
+      { x: 380, y: 523, w: 32, h: 32, vx: baseSpeed, minX: 160, maxX: 730 },
+      { x: 320, y: 413, w: 32, h: 32, vx: -baseSpeed * 1.05, minX: 50, maxX: 630 },
+      { x: 450, y: 303, w: 32, h: 32, vx: baseSpeed * 1.1, minX: 150, maxX: 730 },
+      { x: 340, y: 193, w: 32, h: 32, vx: -baseSpeed * 1.15, minX: 50, maxX: 630 }
+    ];
+    if (stageIdx >= 2 || levelIdx >= 5) {
+      this.monsters.push({
+        x: 420, y: 88, w: 32, h: 32, vx: baseSpeed * 1.1, minX: 250, maxX: 590
+      });
+    }
+  },
+
+  update(dt) {
+    this.tick += dt;
+    if (this.invulnTimer > 0) this.invulnTimer -= dt;
+
+    const p = this.player;
+    const moveSpeed = 225;
+    const climbSpeed = 165;
+    const gravity = 980;
+    const jumpPower = -415;
+
+    // 좌우 이동
+    if (this.keys.left) {
+      p.vx = -moveSpeed;
+      p.facing = -1;
+    } else if (this.keys.right) {
+      p.vx = moveSpeed;
+      p.facing = 1;
+    } else {
+      p.vx = 0;
+    }
+
+    // 사다리 판정
+    const pCenterX = p.x + p.w / 2;
+    const pBottom = p.y + p.h;
+    const activeLadder = this.ladders.find(l =>
+      pCenterX >= l.x - 6 && pCenterX <= l.x + l.w + 6 &&
+      pBottom >= l.y - 6 && p.y <= l.y + l.h + 4
+    );
+
+    if (activeLadder && (this.keys.up || this.keys.down)) {
+      p.onLadder = true;
+      p.onGround = false;
+      p.vx *= 0.45;
+    } else if (!activeLadder) {
+      p.onLadder = false;
+    }
+
+    if (p.onLadder) {
+      p.vy = 0;
+      if (this.keys.up) {
+        p.y -= climbSpeed * dt;
+        if (Math.floor(this.tick * 12) % 3 === 0) AudioSys.playLadder();
+      }
+      if (this.keys.down) {
+        p.y += climbSpeed * dt;
+        if (Math.floor(this.tick * 12) % 3 === 0) AudioSys.playLadder();
+      }
+      if (this.keys.jump) {
+        p.onLadder = false;
+        p.vy = jumpPower * 0.85;
+        AudioSys.playJump();
+      }
+    } else {
+      // 점프
+      if (this.keys.jump && p.onGround) {
+        p.vy = jumpPower;
+        p.onGround = false;
+        AudioSys.playJump();
+      }
+      // 중력
+      p.vy += gravity * dt;
+    }
+
+    const prevBottom = p.y + p.h;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+
+    // 화면 좌우 경계 제한
+    if (p.x < 20) p.x = 20;
+    if (p.x + p.w > this.W - 20) p.x = this.W - 20 - p.w;
+
+    // 발판 충돌 (사다리 내려가는 중이 아닐 때 위에서 착지)
+    p.onGround = false;
+    if (!p.onLadder && p.vy >= 0) {
+      const currBottom = p.y + p.h;
+      for (const plat of this.platforms) {
+        if (
+          p.x + p.w - 6 > plat.x &&
+          p.x + 6 < plat.x + plat.w &&
+          prevBottom <= plat.y + 10 &&
+          currBottom >= plat.y
+        ) {
+          p.y = plat.y - p.h;
+          p.vy = 0;
+          p.onGround = true;
+          break;
+        }
+      }
+    }
+
+    // 바닥 아래 추락 방지
+    if (p.y + p.h > 555) {
+      p.y = 555 - p.h;
+      p.vy = 0;
+      p.onGround = true;
+    }
+
+    // 몬스터 이동 및 충돌
+    for (const m of this.monsters) {
+      m.x += m.vx * dt;
+      if (m.x <= m.minX) {
+        m.x = m.minX;
+        m.vx = Math.abs(m.vx);
+      } else if (m.x + m.w >= m.maxX) {
+        m.x = m.maxX - m.w;
+        m.vx = -Math.abs(m.vx);
+      }
+
+      // 충돌 판정 (히트박스 여유)
+      if (this.invulnTimer <= 0) {
+        if (
+          p.x + 6 < m.x + m.w - 4 &&
+          p.x + p.w - 6 > m.x + 4 &&
+          p.y + 6 < m.y + m.h - 4 &&
+          p.y + p.h - 4 > m.y + 4
+        ) {
+          this.handleMonsterHit();
+          return;
+        }
+      }
+    }
+
+    // 아이템 충돌 체크 -> 영단어 퀴즈 오픈!
+    for (const item of this.items) {
+      if (!item.resolved) {
+        const dx = (p.x + p.w / 2) - item.x;
+        const dy = (p.y + p.h / 2) - item.y;
+        if (Math.hypot(dx, dy) < 30) {
+          this.isPaused = true;
+          this.keys = { left: false, right: false, up: false, down: false, jump: false };
+          AudioSys.playItemTouch();
+          QuizSys.openQuiz(item);
+          return;
+        }
+      }
+    }
+
+    // 목표 깃발 도달 체크
+    if (
+      p.x + p.w > this.goal.x &&
+      p.x < this.goal.x + this.goal.w &&
+      p.y + p.h > this.goal.y &&
+      p.y < this.goal.y + this.goal.h
+    ) {
+      this.evaluateLevelEnd();
+    }
+  },
+
+  handleMonsterHit() {
+    AudioSys.playHurt();
+    this.hearts--;
+    this.updateHud();
+    if (this.hearts <= 0) {
+      // 하트 모두 소진 -> 출발선에서 다시 시작
+      this.isPaused = true;
+      GameApp.showDialog(
+        "💥 몬스터와 부딪혔어요!",
+        "하트를 모두 잃어서 현재 게임의 출발선으로 돌아갑니다. 다시 힘내서 도전해 봐요!",
+        () => {
+          this.startLevel(this.stageIdx, this.levelIdx);
+        }
+      );
+    } else {
+      this.resetPlayerToStart();
+    }
+  },
+
+  onQuizAnswered(item, isCorrect) {
+    item.resolved = true;
+    this.itemsVisited++;
+    if (isCorrect) {
+      item.collected = true;
+      this.itemsGot++;
+    }
+    this.updateHud();
+  },
+
+  resumeAfterQuiz() {
+    this.isPaused = false;
+    // 10개의 아이템을 모두 확인했더라도 바로 종료하지 않고 꼭대기 GOAL 깃발에 도달해야 종료
+    if (this.itemsVisited >= 10) {
+      const toast = document.getElementById("game-toast");
+      if (toast) {
+        toast.textContent = this.itemsGot >= 8
+          ? "🎉 모든 문제 완료! 꼭대기 GOAL 깃발로 이동하세요!"
+          : "🚩 모든 아이템 확인 완료! 꼭대기 GOAL 깃발로 가세요!";
+        toast.classList.remove("hidden");
+      }
+    }
+  },
+
+  evaluateLevelEnd() {
+    this.isRunning = false;
+    this.stopLoop();
+    AudioSys.stopBgm();
+
+    // 규칙: 10개 아이템 중 8개 이상 획득 시 클리어! 1~7개인 경우 해당 게임 출발선으로 되돌아감
+    if (this.itemsGot >= 8) {
+      AudioSys.playFanfare();
+      const stageJustCompleted = SaveData.completeLevel(this.stageIdx, this.levelIdx, this.itemsGot);
+      GameApp.updateTitleStats();
+
+      if (stageJustCompleted) {
+        GameApp.openStageRewardModal(this.stageIdx);
+      } else {
+        GameApp.openLevelResultModal(true, this.itemsGot);
+      }
+    } else {
+      AudioSys.playWrong();
+      GameApp.openLevelResultModal(false, this.itemsGot);
+    }
+  },
+
+  updateHud() {
+    const titleEl = document.getElementById("hud-stage-title");
+    const gotEl = document.getElementById("hud-items-got");
+    const remEl = document.getElementById("ctrl-remaining-items");
+    const heartsEl = document.getElementById("hud-hearts");
+
+    if (titleEl) titleEl.textContent = `${this.stageIdx + 1}-${this.levelIdx + 1} ${LEVEL_NAMES[this.levelIdx]}`;
+    if (gotEl) gotEl.textContent = this.itemsGot;
+    if (remEl) remEl.textContent = 10 - this.itemsVisited;
+    if (heartsEl) {
+      heartsEl.textContent = "❤️".repeat(Math.max(0, this.hearts)) + "🤍".repeat(Math.max(0, 3 - this.hearts));
+    }
+  },
+
+  render() {
+    const canvas = document.getElementById("game-canvas");
+    if (!canvas) return;
+    if (canvas.width !== this.W || canvas.height !== this.H) {
+      canvas.width = this.W;
+      canvas.height = this.H;
+    }
+    const ctx = canvas.getContext("2d");
+    const meta = STAGES_META[this.stageIdx];
+
+    // 배경 그라데이션
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, this.H);
+    bgGrad.addColorStop(0, meta.skyTop);
+    bgGrad.addColorStop(1, meta.skyBot);
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, this.W, this.H);
+
+    // 장식용 배경 구름/별
+    ctx.fillStyle = this.stageIdx === 1 || this.stageIdx === 3 ? "rgba(255,255,255,0.22)" : "rgba(255,255,255,0.5)";
+    for (let i = 0; i < 6; i++) {
+      const bx = ((i * 150 + this.tick * 10) % (this.W + 80)) - 40;
+      const by = 45 + (i % 3) * 55;
+      ctx.beginPath();
+      ctx.arc(bx, by, 14, 0, Math.PI * 2);
+      ctx.arc(bx + 14, by - 4, 18, 0, Math.PI * 2);
+      ctx.arc(bx + 28, by, 14, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 사다리 그리기
+    for (const l of this.ladders) {
+      ctx.fillStyle = meta.ladderColor;
+      ctx.fillRect(l.x, l.y, 5, l.h);
+      ctx.fillRect(l.x + l.w - 5, l.y, 5, l.h);
+      for (let ry = l.y + 10; ry < l.y + l.h; ry += 16) {
+        ctx.fillRect(l.x, ry, l.w, 4);
+      }
+    }
+
+    // 발판(플랫폼) 그리기
+    for (const plat of this.platforms) {
+      ctx.fillStyle = meta.platColor;
+      ctx.beginPath();
+      ctx.roundRect(plat.x, plat.y, plat.w, plat.h, 6);
+      ctx.fill();
+
+      ctx.fillStyle = meta.platTop;
+      ctx.beginPath();
+      ctx.roundRect(plat.x, plat.y, plat.w, 6, [6, 6, 0, 0]);
+      ctx.fill();
+    }
+
+    // 출발선 표시
+    ctx.fillStyle = "rgba(15, 23, 42, 0.75)";
+    ctx.beginPath();
+    ctx.roundRect(26, 526, 56, 22, 6);
+    ctx.fill();
+    ctx.fillStyle = "#fde047";
+    ctx.font = "bold 12px 'Jua', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("START", 54, 541);
+
+    // 꼭대기 목표 깃발 그리기
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillRect(this.goal.x + 6, this.goal.y, 5, this.goal.h);
+    ctx.fillStyle = this.itemsGot >= 8 ? "#22c55e" : "#f59e0b";
+    ctx.beginPath();
+    ctx.moveTo(this.goal.x + 11, this.goal.y + 2);
+    ctx.lineTo(this.goal.x + 42, this.goal.y + 15);
+    ctx.lineTo(this.goal.x + 11, this.goal.y + 28);
+    ctx.fill();
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "bold 11px 'Jua', sans-serif";
+    ctx.fillText("GOAL", this.goal.x + 20, this.goal.y - 4);
+
+    // 보스 몬스터 장식 (꼭대기 깃발 옆에서 응원/방해 모션)
+    const bossBob = Math.sin(this.tick * 4) * 4;
+    TitleAnim.drawMonster(ctx, this.boss.x, this.boss.y + 18 + bossBob, this.tick);
+
+    // 10개 영단어 아이템 그리기
+    for (const item of this.items) {
+      if (item.resolved) continue;
+      const bob = Math.sin(this.tick * 4 + item.id) * 4;
+      // 빛나는 후광
+      ctx.fillStyle = "rgba(254, 240, 138, 0.55)";
+      ctx.beginPath();
+      ctx.arc(item.x, item.y + bob, 20, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.font = "26px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(item.icon, item.x, item.y + bob);
+    }
+
+    // 순찰 몬스터 그리기
+    for (const m of this.monsters) {
+      const mBob = Math.abs(Math.sin(this.tick * 7 + m.x * 0.05)) * 4;
+      TitleAnim.drawMonster(ctx, m.x + m.w / 2, m.y - mBob, this.tick);
+    }
+
+    // 플레이어 용사 그리기 (무적 시간 중에는 깜빡임)
+    if (this.invulnTimer <= 0 || Math.floor(this.invulnTimer * 12) % 2 === 0) {
+      ctx.save();
+      const px = this.player.x + this.player.w / 2;
+      const py = this.player.y + 6;
+      ctx.translate(px, py);
+      ctx.scale(this.player.facing, 1);
+      TitleAnim.drawHero(ctx, 0, 0, this.tick * 2);
+      ctx.restore();
+    }
+  }
+};
+
+/**
+ * ============================================================================
+ * 6. 영단어 퀴즈 시스템 (4가지 랜덤 출제 스타일)
+ * ============================================================================
+ */
+const QuizSys = {
+  currentItem: null,
+  currentType: 0, // 0: 뜻 맞추기, 1: 영단어 맞추기, 2: 원어민 발음 듣기, 3: 스펠링 퍼즐
+  selectedChoiceIdx: 0,
+  spellingCursorIdx: 0,
+  spellingAnswer: "",
+  spellingTiles: [],
+  spellingSelected: [],
+
+  openQuiz(item) {
+    this.currentItem = item;
+    // 4가지 문제 유형 중 랜덤 선택
+    this.currentType = Math.floor(Math.random() * 4);
+    this.selectedChoiceIdx = 0;
+    this.spellingCursorIdx = 0;
+
+    const modal = document.getElementById("modal-quiz");
+    const badge = document.getElementById("quiz-type-badge");
+    const progNum = document.getElementById("quiz-progress-num");
+    const inst = document.getElementById("quiz-instruction");
+    const qText = document.getElementById("quiz-question-text");
+    const speakBtn = document.getElementById("btn-quiz-speak");
+    const subHint = document.getElementById("quiz-sub-hint");
+    const choicesWrap = document.getElementById("quiz-choices-wrap");
+    const spellWrap = document.getElementById("quiz-spelling-wrap");
+    const keyHint = document.getElementById("quiz-key-hint");
+    const feedback = document.getElementById("quiz-feedback");
+
+    progNum.textContent = ArcadeGame.itemsVisited + 1;
+    feedback.classList.add("hidden");
+    if (keyHint) keyHint.classList.remove("hidden");
+    subHint.classList.add("hidden");
+    choicesWrap.innerHTML = "";
+
+    const word = item.wordObj;
+    const stageWords = WORD_BANK[ArcadeGame.stageIdx];
+
+    if (this.currentType === 0) {
+      // 유형 1: 영단어 보고 알맞은 한국어 뜻 고르기
+      badge.textContent = "유형 ① 뜻 맞추기";
+      inst.textContent = "다음 영어 단어의 알맞은 뜻을 고르세요!";
+      qText.textContent = word.en;
+      speakBtn.classList.remove("hidden");
+      choicesWrap.classList.remove("hidden");
+      spellWrap.classList.add("hidden");
+      AudioSys.speakWord(word.en);
+
+      this.renderFourChoices(word, stageWords, "ko");
+    } else if (this.currentType === 1) {
+      // 유형 2: 한국어 뜻 보고 알맞은 영어 단어 고르기
+      badge.textContent = "유형 ② 영단어 맞추기";
+      inst.textContent = "다음 뜻에 알맞은 영어 단어를 고르세요!";
+      qText.textContent = word.ko;
+      speakBtn.classList.add("hidden");
+      choicesWrap.classList.remove("hidden");
+      spellWrap.classList.add("hidden");
+
+      this.renderFourChoices(word, stageWords, "en");
+    } else if (this.currentType === 2) {
+      // 유형 3: 원어민 발음 듣고 뜻 맞추기
+      badge.textContent = "유형 ③ 발음 듣기 퀴즈";
+      inst.textContent = "스피커 버튼을 눌러 발음을 듣고 뜻을 고르세요!";
+      qText.textContent = "🎧 무슨 단어일까요?";
+      subHint.textContent = `힌트 첫 글자: "${word.en[0].toUpperCase()}..." (${word.en.length}글자)`;
+      subHint.classList.remove("hidden");
+      speakBtn.classList.remove("hidden");
+      choicesWrap.classList.remove("hidden");
+      spellWrap.classList.add("hidden");
+      AudioSys.speakWord(word.en);
+
+      this.renderFourChoices(word, stageWords, "ko");
+    } else {
+      // 유형 4: 스펠링 조각 맞추기 퍼즐
+      badge.textContent = "유형 ④ 스펠링 퍼즐";
+      inst.textContent = "알파벳 조각을 순서대로 눌러 영단어를 완성하세요!";
+      qText.textContent = word.ko;
+      speakBtn.classList.remove("hidden");
+      choicesWrap.classList.add("hidden");
+      spellWrap.classList.remove("hidden");
+      AudioSys.speakWord(word.en);
+
+      this.setupSpellingPuzzle(word.en);
+    }
+
+    modal.classList.remove("hidden");
+  },
+
+  speakCurrentWord() {
+    if (this.currentItem && this.currentItem.wordObj) {
+      AudioSys.speakWord(this.currentItem.wordObj.en);
+    }
+  },
+
+  renderFourChoices(targetWord, pool, field) {
+    const choicesWrap = document.getElementById("quiz-choices-wrap");
+    const distractors = pool
+      .filter(w => w.id !== targetWord.id && w[field] !== targetWord[field])
+      .sort(() => Math.random() - 0.5)
+      .slice(0, 3);
+
+    const options = [targetWord, ...distractors].sort(() => Math.random() - 0.5);
+    this.selectedChoiceIdx = 0;
+
+    options.forEach((opt, idx) => {
+      const btn = document.createElement("button");
+      btn.className = "btn-arcade bg-white hover:bg-amber-50 text-slate-800 font-jua text-lg sm:text-xl py-3 px-4 rounded-2xl border-3 border-slate-300 shadow text-center transition";
+      btn.textContent = opt[field];
+      btn.onmouseenter = () => {
+        const feedback = document.getElementById("quiz-feedback");
+        if (feedback && feedback.classList.contains("hidden")) {
+          this.selectedChoiceIdx = idx;
+          this.updateChoiceHighlight();
+        }
+      };
+      btn.onclick = () => {
+        this.selectedChoiceIdx = idx;
+        this.updateChoiceHighlight();
+        if (field === "en") AudioSys.speakWord(opt.en);
+        const isCorrect = opt.id === targetWord.id;
+        this.handleResult(isCorrect, btn);
+      };
+      choicesWrap.appendChild(btn);
+    });
+
+    this.updateChoiceHighlight();
+  },
+
+  updateChoiceHighlight() {
+    const buttons = document.querySelectorAll("#quiz-choices-wrap button");
+    buttons.forEach((btn, idx) => {
+      if (idx === this.selectedChoiceIdx) {
+        btn.classList.remove("bg-white", "border-slate-300");
+        btn.classList.add("bg-amber-100", "border-amber-500", "ring-4", "ring-amber-300", "scale-[1.02]");
+      } else {
+        btn.classList.remove("bg-amber-100", "border-amber-500", "ring-4", "ring-amber-300", "scale-[1.02]");
+        btn.classList.add("bg-white", "border-slate-300");
+      }
+    });
+  },
+
+  setupSpellingPuzzle(enWord) {
+    this.spellingAnswer = enWord;
+    const chars = enWord.split("");
+    this.spellingTiles = chars
+      .map((ch, idx) => ({ id: idx, char: ch, used: false }))
+      .sort(() => Math.random() - 0.5);
+    this.spellingSelected = [];
+    this.spellingCursorIdx = 0;
+    this.renderSpellingUI();
+  },
+
+  renderSpellingUI() {
+    const slotsEl = document.getElementById("spelling-slots");
+    const lettersEl = document.getElementById("spelling-letters");
+    slotsEl.innerHTML = "";
+    lettersEl.innerHTML = "";
+
+    // 입력 슬롯
+    for (let i = 0; i < this.spellingAnswer.length; i++) {
+      const slot = document.createElement("div");
+      const tile = this.spellingSelected[i];
+      slot.className = "w-9 h-11 sm:w-11 sm:h-12 rounded-xl border-2 flex items-center justify-center font-jua text-xl sm:text-2xl " +
+        (tile ? "bg-amber-200 border-amber-500 text-amber-950" : "bg-slate-100 border-slate-300 text-slate-400");
+      slot.textContent = tile ? (tile.char === " " ? "␣" : tile.char) : "_";
+      slotsEl.appendChild(slot);
+    }
+
+    // 선택 가능한 알파벳 타일
+    this.spellingTiles.forEach((tile, idx) => {
+      const btn = document.createElement("button");
+      btn.disabled = tile.used;
+      btn.className = "btn-arcade w-10 h-11 sm:w-12 sm:h-12 rounded-xl font-jua text-xl border-2 transition " +
+        (tile.used
+          ? "bg-slate-200 border-slate-300 text-slate-400 opacity-40 cursor-not-allowed"
+          : "bg-sky-100 hover:bg-sky-200 border-sky-400 text-sky-950");
+      btn.textContent = tile.char === " " ? "␣" : tile.char;
+      btn.onclick = () => {
+        if (tile.used) return;
+        tile.used = true;
+        this.spellingSelected.push(tile);
+        AudioSys.playTone(520 + this.spellingSelected.length * 40, "sine", 0.08, 0.1);
+        if (this.spellingSelected.length >= this.spellingAnswer.length) {
+          // 모두 입력되면 '정답 확인!' 버튼으로 커서 이동
+          this.spellingCursorIdx = this.spellingTiles.length + 1;
+        } else {
+          // 다음 미사용 타일로 커서 이동
+          const nextIdx = this.spellingTiles.findIndex(t => !t.used);
+          if (nextIdx !== -1) this.spellingCursorIdx = nextIdx;
+        }
+        this.renderSpellingUI();
+      };
+      lettersEl.appendChild(btn);
+    });
+
+    this.updateSpellingHighlight();
+  },
+
+  getSpellingNavigableButtons() {
+    const tileBtns = Array.from(document.querySelectorAll("#spelling-letters button"));
+    const resetBtn = document.getElementById("btn-spelling-reset");
+    const submitBtn = document.getElementById("btn-spelling-submit");
+    return [...tileBtns, resetBtn, submitBtn].filter(Boolean);
+  },
+
+  updateSpellingHighlight() {
+    const btns = this.getSpellingNavigableButtons();
+    if (btns.length === 0) return;
+    if (this.spellingCursorIdx < 0) this.spellingCursorIdx = btns.length - 1;
+    if (this.spellingCursorIdx >= btns.length) this.spellingCursorIdx = 0;
+
+    btns.forEach((btn, idx) => {
+      if (idx === this.spellingCursorIdx) {
+        btn.classList.add("ring-4", "ring-amber-400", "scale-105");
+      } else {
+        btn.classList.remove("ring-4", "ring-amber-400", "scale-105");
+      }
+    });
+  },
+
+  resetSpelling() {
+    this.spellingTiles.forEach(t => { t.used = false; });
+    this.spellingSelected = [];
+    this.spellingCursorIdx = 0;
+    this.renderSpellingUI();
+  },
+
+  submitSpelling() {
+    if (this.spellingSelected.length < this.spellingAnswer.length) {
+      GameApp.showDialog("✏️ 글자가 부족해요!", "모든 알파벳 조각을 눌러 단어를 완성해 주세요!");
+      return;
+    }
+    const userStr = this.spellingSelected.map(t => t.char).join("");
+    const isCorrect = userStr.toLowerCase() === this.spellingAnswer.toLowerCase();
+    this.handleResult(isCorrect, null);
+  },
+
+  handleKeyDown(e) {
+    const feedback = document.getElementById("quiz-feedback");
+    const isFeedbackOpen = feedback && !feedback.classList.contains("hidden");
+
+    // 정답/오답 피드백 표시 중일 때 Enter 키로 '계속 달리기!' 실행
+    if (isFeedbackOpen) {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        this.closeQuizAndResume();
+      }
+      return;
+    }
+
+    // 유형 4: 스펠링 퍼즐 키보드 조작
+    if (this.currentType === 3) {
+      const btns = this.getSpellingNavigableButtons();
+      if (btns.length === 0) return;
+
+      if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+        e.preventDefault();
+        let step = 0;
+        do {
+          this.spellingCursorIdx = (this.spellingCursorIdx + 1) % btns.length;
+          step++;
+        } while (btns[this.spellingCursorIdx].disabled && step < btns.length);
+        AudioSys.playTone(440, "sine", 0.05, 0.08);
+        this.updateSpellingHighlight();
+      } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+        e.preventDefault();
+        let step = 0;
+        do {
+          this.spellingCursorIdx = (this.spellingCursorIdx - 1 + btns.length) % btns.length;
+          step++;
+        } while (btns[this.spellingCursorIdx].disabled && step < btns.length);
+        AudioSys.playTone(440, "sine", 0.05, 0.08);
+        this.updateSpellingHighlight();
+      } else if (e.key === " " || e.key === "Spacebar") {
+        e.preventDefault();
+        const targetBtn = btns[this.spellingCursorIdx];
+        if (targetBtn && !targetBtn.disabled) {
+          targetBtn.click();
+        }
+      }
+      return;
+    }
+
+    // 유형 1, 2, 3: 4지선다 방향키 이동 & 스페이스바 확정
+    const choiceBtns = document.querySelectorAll("#quiz-choices-wrap button");
+    if (choiceBtns.length === 0) return;
+    const isTwoCol = window.innerWidth >= 640;
+
+    if (e.key === "ArrowRight") {
+      e.preventDefault();
+      this.selectedChoiceIdx = (this.selectedChoiceIdx + 1) % choiceBtns.length;
+      AudioSys.playTone(440, "sine", 0.05, 0.08);
+      this.updateChoiceHighlight();
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      this.selectedChoiceIdx = (this.selectedChoiceIdx - 1 + choiceBtns.length) % choiceBtns.length;
+      AudioSys.playTone(440, "sine", 0.05, 0.08);
+      this.updateChoiceHighlight();
+    } else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      const delta = isTwoCol ? 2 : 1;
+      this.selectedChoiceIdx = (this.selectedChoiceIdx + delta) % choiceBtns.length;
+      AudioSys.playTone(440, "sine", 0.05, 0.08);
+      this.updateChoiceHighlight();
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      const delta = isTwoCol ? 2 : 1;
+      this.selectedChoiceIdx = (this.selectedChoiceIdx - delta + choiceBtns.length) % choiceBtns.length;
+      AudioSys.playTone(440, "sine", 0.05, 0.08);
+      this.updateChoiceHighlight();
+    } else if (e.key === " " || e.key === "Spacebar") {
+      e.preventDefault();
+      const selectedBtn = choiceBtns[this.selectedChoiceIdx];
+      if (selectedBtn && !selectedBtn.disabled) {
+        selectedBtn.click();
+      }
+    }
+  },
+
+  handleResult(isCorrect, clickedBtn) {
+    const feedback = document.getElementById("quiz-feedback");
+    if (!feedback.classList.contains("hidden")) return; // 중복 클릭 방지
+
+    if (document.activeElement) document.activeElement.blur();
+    const keyHint = document.getElementById("quiz-key-hint");
+    if (keyHint) keyHint.classList.add("hidden");
+
+    const word = this.currentItem.wordObj;
+    SaveData.recordWordResult(word.id, isCorrect);
+    ArcadeGame.onQuizAnswered(this.currentItem, isCorrect);
+
+    // 보기 버튼 비활성화
+    document.querySelectorAll("#quiz-choices-wrap button").forEach(b => {
+      b.disabled = true;
+      b.classList.remove("ring-4", "ring-amber-300", "scale-[1.02]");
+    });
+    if (clickedBtn) {
+      clickedBtn.classList.remove("bg-white", "bg-amber-100", "border-slate-300", "border-amber-500");
+      clickedBtn.classList.add(isCorrect ? "bg-emerald-200" : "bg-rose-200", isCorrect ? "border-emerald-600" : "border-rose-600");
+    }
+
+    const fbTitle = document.getElementById("quiz-feedback-title");
+    const fbDesc = document.getElementById("quiz-feedback-desc");
+
+    feedback.classList.remove("hidden", "bg-emerald-50", "border-emerald-400", "bg-rose-50", "border-rose-400");
+    if (isCorrect) {
+      AudioSys.playCorrect();
+      AudioSys.speakWord(word.en);
+      feedback.classList.add("bg-emerald-50", "border-emerald-400");
+      fbTitle.className = "font-jua text-xl sm:text-2xl mb-1 text-emerald-700";
+      fbTitle.textContent = "⭕ 정답이에요! 아이템 획득!";
+      fbDesc.className = "font-bold text-sm sm:text-base mb-3 text-emerald-900";
+      fbDesc.textContent = `${word.en} = ${word.ko}`;
+    } else {
+      AudioSys.playWrong();
+      AudioSys.speakWord(word.en);
+      feedback.classList.add("bg-rose-50", "border-rose-400");
+      fbTitle.className = "font-jua text-xl sm:text-2xl mb-1 text-rose-700";
+      fbTitle.textContent = "❌ 아쉬워요! 오답노트에 저장됐어요";
+      fbDesc.className = "font-bold text-sm sm:text-base mb-3 text-rose-900";
+      fbDesc.textContent = `정답: ${word.en} (${word.ko})`;
+    }
+  },
+
+  closeQuizAndResume() {
+    document.getElementById("modal-quiz").classList.add("hidden");
+    ArcadeGame.keys = { left: false, right: false, up: false, down: false, jump: false };
+    ArcadeGame.resumeAfterQuiz();
+  }
+};
+
+/**
+ * ============================================================================
+ * 7. 단어장 & 오답노트 UI
+ * ============================================================================
+ */
+const VocabUI = {
+  currentFilter: "wrong",
+
+  setFilter(filter) {
+    this.currentFilter = filter;
+    const tabs = ["wrong", "0", "1", "2", "3"];
+    tabs.forEach(t => {
+      const el = document.getElementById(`vtab-${t}`);
+      if (!el) return;
+      if (t === filter) {
+        el.className = "font-jua px-3 py-1.5 rounded-xl text-xs sm:text-sm border-2 " +
+          (t === "wrong" ? "bg-rose-500 text-white border-rose-700" : "bg-indigo-600 text-white border-indigo-800");
+      } else {
+        el.className = "font-jua px-3 py-1.5 rounded-xl text-xs sm:text-sm border-2 bg-slate-100 text-slate-700 border-slate-300";
+      }
+    });
+    this.renderList();
+  },
+
+  renderList() {
+    const container = document.getElementById("vocab-list-container");
+    const wrongBadge = document.getElementById("wrong-count-badge");
+    const searchVal = (document.getElementById("vocab-search").value || "").trim().toLowerCase();
+
+    if (wrongBadge) wrongBadge.textContent = SaveData.state.wrongWordIds.length;
+
+    let list = [];
+    if (this.currentFilter === "wrong") {
+      const allWords = WORD_BANK.flat();
+      list = allWords.filter(w => SaveData.state.wrongWordIds.includes(w.id));
+    } else {
+      const sIdx = parseInt(this.currentFilter, 10);
+      list = WORD_BANK[sIdx] || [];
+    }
+
+    if (searchVal) {
+      list = list.filter(w =>
+        w.en.toLowerCase().includes(searchVal) || w.ko.toLowerCase().includes(searchVal)
+      );
+    }
+
+    container.innerHTML = "";
+    if (list.length === 0) {
+      const emptyMsg = document.createElement("div");
+      emptyMsg.className = "col-span-full text-center py-10 text-slate-500 font-bold";
+      emptyMsg.textContent = this.currentFilter === "wrong"
+        ? "🎉 틀린 단어가 하나도 없어요! 정말 대단해요!"
+        : "검색 결과가 없습니다.";
+      container.appendChild(emptyMsg);
+      return;
+    }
+
+    list.forEach(w => {
+      const isMastered = SaveData.state.masteredWordIds.includes(w.id);
+      const card = document.createElement("div");
+      card.className = "flex items-center justify-between bg-slate-50 hover:bg-indigo-50 border-2 border-slate-200 rounded-2xl p-3 transition";
+      card.innerHTML = `
+        <div>
+          <div class="flex items-center gap-1.5">
+            <span class="font-jua text-lg text-slate-900">${w.en}</span>
+            ${isMastered ? '<span class="text-xs bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded-full font-bold">정복!</span>' : ""}
+          </div>
+          <div class="text-xs sm:text-sm font-bold text-slate-600">${w.ko}</div>
+        </div>
+        <button class="btn-arcade bg-amber-300 hover:bg-amber-400 text-amber-950 w-9 h-9 rounded-full border-2 border-amber-500 flex items-center justify-center text-base shrink-0" title="발음 듣기">
+          🔊
+        </button>
+      `;
+      card.querySelector("button").onclick = () => AudioSys.speakWord(w.en);
+      container.appendChild(card);
+    });
+  }
+};
+
+/**
+ * ============================================================================
+ * 8. 메인 앱 컨트롤러 (화면 전환, 스테이지 선택, 보상 화면, 터치 컨트롤 연결)
+ * ============================================================================
+ */
+const GameApp = {
+  selectedStageTab: 0,
+  confettiRaf: null,
+
+  init() {
+    SaveData.load();
+    this.selectedStageTab = SaveData.state.unlockedStage;
+    this.updateTitleStats();
+    this.bindControls();
+    this.showScreen("title");
+  },
+
+  showScreen(screenName) {
+    ["title", "stages", "game"].forEach(name => {
+      const el = document.getElementById(`screen-${name}`);
+      if (el) el.classList.add("hidden");
+    });
+
+    if (screenName === "title") {
+      ArcadeGame.stopGame();
+      this.updateTitleStats();
+      document.getElementById("screen-title").classList.remove("hidden");
+      TitleAnim.start();
+    } else if (screenName === "stages") {
+      TitleAnim.stop();
+      ArcadeGame.stopGame();
+      this.renderStageScreen();
+      document.getElementById("screen-stages").classList.remove("hidden");
+    } else if (screenName === "game") {
+      TitleAnim.stop();
+      document.getElementById("screen-game").classList.remove("hidden");
+    }
+  },
+
+  updateTitleStats() {
+    const clearCount = Object.keys(SaveData.state.levelStars).length;
+    const masteredCount = SaveData.state.masteredWordIds.length;
+
+    document.getElementById("title-clear-count").textContent = clearCount;
+    document.getElementById("title-mastered-count").textContent = masteredCount;
+
+    const startLabel = document.getElementById("btn-start-label");
+    const resetWrap = document.getElementById("reset-progress-wrap");
+    if (clearCount > 0 || masteredCount > 0) {
+      startLabel.textContent = `이어하기 (${SaveData.state.unlockedStage + 1}-${SaveData.state.unlockedLevel + 1})`;
+      resetWrap.classList.remove("hidden");
+    } else {
+      startLabel.textContent = "시작하기";
+      resetWrap.classList.add("hidden");
+    }
+
+    // 단계별 명예 보상 배지 렌더링
+    const badgesGrid = document.getElementById("title-badges-grid");
+    badgesGrid.innerHTML = "";
+    STAGES_META.forEach((st, idx) => {
+      const earned = SaveData.state.stageBadges[idx];
+      const box = document.createElement("div");
+      box.className = "rounded-xl p-2 border-2 text-center " +
+        (earned ? "bg-amber-100 border-amber-400 text-amber-950" : "bg-slate-200/70 border-slate-300 text-slate-400");
+      box.innerHTML = `
+        <div class="text-2xl mb-0.5">${earned ? st.badgeIcon : "🔒"}</div>
+        <div class="font-jua text-[11px] sm:text-xs truncate">${idx + 1}단계 보상</div>
+      `;
+      badgesGrid.appendChild(box);
+    });
+  },
+
+  handleMainStart() {
+    AudioSys.init();
+    AudioSys.playTone(587.33, "triangle", 0.12, 0.15);
+    this.launchLevel(SaveData.state.unlockedStage, SaveData.state.unlockedLevel);
+  },
+
+  openStageSelect() {
+    AudioSys.init();
+    this.selectedStageTab = SaveData.state.unlockedStage;
+    this.showScreen("stages");
+  },
+
+  renderStageScreen() {
+    const tabsEl = document.getElementById("stage-tabs");
+    const bannerEl = document.getElementById("stage-info-banner");
+    const gridEl = document.getElementById("level-grid");
+
+    tabsEl.innerHTML = "";
+    STAGES_META.forEach((st, idx) => {
+      const isUnlocked = idx <= SaveData.state.unlockedStage;
+      const isSelected = idx === this.selectedStageTab;
+      const btn = document.createElement("button");
+      btn.className = "btn-arcade font-jua py-2.5 px-2 rounded-2xl border-3 text-sm sm:text-base flex flex-col items-center justify-center " +
+        (isSelected
+          ? `bg-gradient-to-b ${st.themeBg} text-white ${st.borderCol}`
+          : isUnlocked
+            ? "bg-white text-slate-800 border-slate-300"
+            : "bg-slate-200 text-slate-400 border-slate-300");
+      btn.innerHTML = `
+        <span>${isUnlocked ? st.badgeIcon : "🔒"} ${idx + 1}단계</span>
+        <span class="text-[11px] font-sans font-bold opacity-90">${isUnlocked ? "잠금해제 완료" : "잠김"}</span>
+      `;
+      btn.onclick = () => {
+        if (!isUnlocked) {
+          this.showDialog("🔒 잠긴 단계예요!", "이전 단계의 10개 게임을 모두 클리어하면 잠금해제 됩니다!");
+          return;
+        }
+        this.selectedStageTab = idx;
+        this.renderStageScreen();
+      };
+      tabsEl.appendChild(btn);
+    });
+
+    const curMeta = STAGES_META[this.selectedStageTab];
+    bannerEl.className = `rounded-2xl p-3.5 mb-4 text-white flex flex-col sm:flex-row items-center justify-between gap-2 border-4 bg-gradient-to-r ${curMeta.themeBg} ${curMeta.borderCol}`;
+    bannerEl.innerHTML = `
+      <div>
+        <div class="font-jua text-xl sm:text-2xl">${curMeta.name}</div>
+        <div class="text-xs sm:text-sm font-bold opacity-95">${curMeta.desc}</div>
+      </div>
+      <div class="bg-black/25 px-3 py-1.5 rounded-xl font-jua text-sm shrink-0">
+        보상: ${curMeta.badgeIcon} ${curMeta.badgeTitle}
+      </div>
+    `;
+
+    gridEl.innerHTML = "";
+    for (let lv = 0; lv < 10; lv++) {
+      const isLevelUnlocked =
+        this.selectedStageTab < SaveData.state.unlockedStage ||
+        (this.selectedStageTab === SaveData.state.unlockedStage && lv <= SaveData.state.unlockedLevel);
+      const bestScore = SaveData.state.levelStars[`${this.selectedStageTab}-${lv}`] || 0;
+      const isCleared = bestScore >= 8;
+
+      const card = document.createElement("button");
+      card.className = "btn-arcade rounded-2xl p-3 border-3 flex flex-col items-center justify-center text-center transition " +
+        (isCleared
+          ? "bg-emerald-50 border-emerald-500 text-emerald-950"
+          : isLevelUnlocked
+            ? "bg-amber-50 border-amber-400 text-amber-950"
+            : "bg-slate-100 border-slate-300 text-slate-400");
+
+      card.innerHTML = `
+        <div class="font-jua text-lg sm:text-xl mb-0.5">
+          ${isCleared ? "⭐" : isLevelUnlocked ? "🚩" : "🔒"} ${this.selectedStageTab + 1}-${lv + 1}
+        </div>
+        <div class="text-xs font-bold truncate w-full mb-1">${LEVEL_NAMES[lv]}</div>
+        <div class="text-[11px] px-2 py-0.5 rounded-full font-bold ${
+          isCleared ? "bg-emerald-500 text-white" : isLevelUnlocked ? "bg-amber-400 text-amber-950" : "bg-slate-200 text-slate-500"
+        }">
+          ${isCleared ? `최고 ${bestScore}/10개` : isLevelUnlocked ? "도전 가능!" : "잠김"}
+        </div>
+      `;
+
+      card.onclick = () => {
+        if (!isLevelUnlocked) {
+          this.showDialog("🔒 아직 잠겨 있어요!", "앞선 번호의 게임을 먼저 8개 이상 획득해 클리어해 주세요!");
+          return;
+        }
+        this.launchLevel(this.selectedStageTab, lv);
+      };
+      gridEl.appendChild(card);
+    }
+  },
+
+  launchLevel(stageIdx, levelIdx) {
+    this.showScreen("game");
+    ArcadeGame.startLevel(stageIdx, levelIdx);
+  },
+
+  exitToStages() {
+    ArcadeGame.stopGame();
+    this.showScreen("stages");
+  },
+
+  openLevelResultModal(isSuccess, itemsGot) {
+    const modal = document.getElementById("modal-result");
+    const emoji = document.getElementById("result-emoji");
+    const title = document.getElementById("result-title");
+    const desc = document.getElementById("result-desc");
+    const score = document.getElementById("result-score");
+    const btns = document.getElementById("result-buttons");
+
+    score.textContent = itemsGot;
+    btns.innerHTML = "";
+
+    if (isSuccess) {
+      emoji.textContent = "🎉";
+      title.textContent = `${ArcadeGame.stageIdx + 1}-${ArcadeGame.levelIdx + 1} 게임 클리어!`;
+      desc.textContent = "아이템을 8개 이상 모아서 다음 경기로 진출할 수 있게 되었어요!";
+
+      const nextBtn = document.createElement("button");
+      nextBtn.className = "btn-arcade w-full bg-emerald-500 hover:bg-emerald-600 text-white font-jua text-xl py-3 rounded-2xl border-3 border-emerald-700";
+      nextBtn.textContent = "다음 게임으로 이동! ➡️";
+      nextBtn.onclick = () => {
+        modal.classList.add("hidden");
+        const nextLv = Math.min(9, ArcadeGame.levelIdx + 1);
+        this.launchLevel(ArcadeGame.stageIdx, nextLv);
+      };
+      btns.appendChild(nextBtn);
+    } else {
+      emoji.textContent = "😢";
+      title.textContent = "아쉬워요! 8개 미만 획득";
+      desc.textContent = `아이템을 ${itemsGot}개 모았어요. 8개 이상 모아야 다음 경기로 갈 수 있어요. 출발선에서 다시 도전해요!`;
+
+      const retryBtn = document.createElement("button");
+      retryBtn.className = "btn-arcade w-full bg-amber-400 hover:bg-amber-500 text-amber-950 font-jua text-xl py-3 rounded-2xl border-3 border-amber-600";
+      retryBtn.textContent = "🔄 출발선에서 다시 도전!";
+      retryBtn.onclick = () => {
+        modal.classList.add("hidden");
+        this.launchLevel(ArcadeGame.stageIdx, ArcadeGame.levelIdx);
+      };
+      btns.appendChild(retryBtn);
+    }
+
+    const stageBtn = document.createElement("button");
+    stageBtn.className = "btn-arcade w-full bg-slate-200 hover:bg-slate-300 text-slate-800 font-jua text-base py-2.5 rounded-2xl border-2 border-slate-400";
+    stageBtn.textContent = "🗺️ 스테이지 목록으로";
+    stageBtn.onclick = () => {
+      modal.classList.add("hidden");
+      this.showScreen("stages");
+    };
+    btns.appendChild(stageBtn);
+
+    modal.classList.remove("hidden");
+  },
+
+  openStageRewardModal(stageIdx) {
+    const meta = STAGES_META[stageIdx];
+    document.getElementById("reward-stage-name").textContent = `${meta.name} 정복!`;
+    document.getElementById("reward-badge-icon").textContent = meta.badgeIcon;
+    document.getElementById("reward-badge-title").textContent = meta.badgeTitle;
+    document.getElementById("reward-badge-desc").textContent = meta.badgeDesc;
+
+    const stageMastered = SaveData.state.masteredWordIds.filter(id => id.startsWith(`${stageIdx}-`)).length;
+    document.getElementById("reward-mastery-text").textContent = `${stageMastered} / 200 단어 정복 완료!`;
+    document.getElementById("reward-mastery-bar").style.width = `${Math.max(15, Math.round((stageMastered / 200) * 100))}%`;
+
+    const nextBtn = document.getElementById("btn-reward-next");
+    const unlockNotice = document.getElementById("reward-unlock-notice");
+    if (stageIdx < 3) {
+      unlockNotice.textContent = `🔓 ${stageIdx + 2}단계(${STAGES_META[stageIdx + 1].shortName})가 잠금해제 되었어요!`;
+      nextBtn.textContent = `${stageIdx + 2}단계로 출발! 🚀`;
+    } else {
+      unlockNotice.textContent = "🎊 모든 4단계가 전부 잠금해제 되었어요!";
+      nextBtn.textContent = "🏆 모든 단계 정복! 홈으로 가기";
+    }
+    nextBtn.dataset.stageIdx = stageIdx;
+
+    document.getElementById("modal-stage-reward").classList.remove("hidden");
+    this.startConfetti();
+  },
+
+  closeStageRewardModal() {
+    this.stopConfetti();
+    const modal = document.getElementById("modal-stage-reward");
+    const stageIdx = parseInt(document.getElementById("btn-reward-next").dataset.stageIdx || "0", 10);
+    modal.classList.add("hidden");
+
+    if (stageIdx < 3) {
+      this.launchLevel(stageIdx + 1, 0);
+    } else {
+      this.showScreen("title");
+    }
+  },
+
+  startConfetti() {
+    this.stopConfetti();
+    const canvas = document.getElementById("confetti-canvas");
+    if (!canvas) return;
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    const ctx = canvas.getContext("2d");
+    const colors = ["#fbbf24", "#34d399", "#60a5fa", "#f472b6", "#a78bfa", "#fb7185"];
+    const pieces = Array.from({ length: 90 }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height - canvas.height,
+      w: 8 + Math.random() * 8,
+      h: 6 + Math.random() * 6,
+      vy: 2 + Math.random() * 3.5,
+      vx: (Math.random() - 0.5) * 2,
+      rot: Math.random() * Math.PI * 2,
+      color: colors[Math.floor(Math.random() * colors.length)]
+    }));
+
+    const loop = () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      pieces.forEach(p => {
+        p.y += p.vy;
+        p.x += p.vx;
+        p.rot += 0.06;
+        if (p.y > canvas.height) {
+          p.y = -20;
+          p.x = Math.random() * canvas.width;
+        }
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.restore();
+      });
+      this.confettiRaf = requestAnimationFrame(loop);
+    };
+    loop();
+  },
+
+  stopConfetti() {
+    if (this.confettiRaf) {
+      cancelAnimationFrame(this.confettiRaf);
+      this.confettiRaf = null;
+    }
+  },
+
+  openVocabModal() {
+    VocabUI.setFilter("wrong");
+    document.getElementById("modal-vocab").classList.remove("hidden");
+  },
+
+  closeVocabModal() {
+    document.getElementById("modal-vocab").classList.add("hidden");
+  },
+
+  confirmResetProgress() {
+    this.showConfirm(
+      "🔄 기록을 초기화할까요?",
+      "클리어한 스테이지와 단어장 기록이 모두 지워지고 1-1부터 새로 시작합니다.",
+      () => {
+        SaveData.reset();
+        this.updateTitleStats();
+        this.showDialog("✅ 초기화 완료!", "모든 기록이 초기화되었습니다. 즐겁게 다시 모험을 떠나보세요!");
+      }
+    );
+  },
+
+  showDialog(title, message, onOk) {
+    const modal = document.getElementById("modal-dialog");
+    document.getElementById("dialog-icon").textContent = "💡";
+    document.getElementById("dialog-title").textContent = title;
+    document.getElementById("dialog-message").textContent = message;
+    const actions = document.getElementById("dialog-actions");
+    actions.innerHTML = "";
+
+    const okBtn = document.createElement("button");
+    okBtn.className = "btn-arcade bg-amber-400 hover:bg-amber-500 text-amber-950 font-jua px-6 py-2 rounded-xl border-2 border-amber-600 text-base";
+    okBtn.textContent = "확인";
+    okBtn.onclick = () => {
+      modal.classList.add("hidden");
+      if (onOk) onOk();
+    };
+    actions.appendChild(okBtn);
+    modal.classList.remove("hidden");
+  },
+
+  showConfirm(title, message, onYes) {
+    const modal = document.getElementById("modal-dialog");
+    document.getElementById("dialog-icon").textContent = "❓";
+    document.getElementById("dialog-title").textContent = title;
+    document.getElementById("dialog-message").textContent = message;
+    const actions = document.getElementById("dialog-actions");
+    actions.innerHTML = "";
+
+    const cancelBtn = document.createElement("button");
+    cancelBtn.className = "btn-arcade bg-slate-200 hover:bg-slate-300 text-slate-800 font-jua px-5 py-2 rounded-xl border-2 border-slate-400 text-base";
+    cancelBtn.textContent = "취소";
+    cancelBtn.onclick = () => modal.classList.add("hidden");
+
+    const yesBtn = document.createElement("button");
+    yesBtn.className = "btn-arcade bg-rose-500 hover:bg-rose-600 text-white font-jua px-5 py-2 rounded-xl border-2 border-rose-700 text-base";
+    yesBtn.textContent = "초기화하기";
+    yesBtn.onclick = () => {
+      modal.classList.add("hidden");
+      if (onYes) onYes();
+    };
+
+    actions.appendChild(cancelBtn);
+    actions.appendChild(yesBtn);
+    modal.classList.remove("hidden");
+  },
+
+  bindControls() {
+    // PC 키보드 이벤트
+    window.addEventListener("keydown", (e) => {
+      // 영단어 퀴즈 모달이 열려 있을 때 키보드 선택/확정/계속 달리기 처리
+      const quizModal = document.getElementById("modal-quiz");
+      const dialogModal = document.getElementById("modal-dialog");
+      if (quizModal && !quizModal.classList.contains("hidden")) {
+        if (dialogModal && !dialogModal.classList.contains("hidden")) {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            const okBtn = dialogModal.querySelector("button");
+            if (okBtn) okBtn.click();
+          }
+          return;
+        }
+        QuizSys.handleKeyDown(e);
+        return;
+      }
+
+      if (!ArcadeGame.isRunning || ArcadeGame.isPaused) return;
+      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
+        ArcadeGame.keys.left = true;
+        e.preventDefault();
+      }
+      if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") {
+        ArcadeGame.keys.right = true;
+        e.preventDefault();
+      }
+      if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
+        ArcadeGame.keys.up = true;
+        e.preventDefault();
+      }
+      if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") {
+        ArcadeGame.keys.down = true;
+        e.preventDefault();
+      }
+      if (e.key === " " || e.key === "Spacebar") {
+        ArcadeGame.keys.jump = true;
+        e.preventDefault();
+      }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") ArcadeGame.keys.left = false;
+      if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") ArcadeGame.keys.right = false;
+      if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") ArcadeGame.keys.up = false;
+      if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") ArcadeGame.keys.down = false;
+      if (e.key === " " || e.key === "Spacebar") ArcadeGame.keys.jump = false;
+    });
+
+    // 모바일/태블릿 터치 & 마우스 버튼 바인딩
+    const bindHoldBtn = (btnId, keyName) => {
+      const el = document.getElementById(btnId);
+      if (!el) return;
+      const press = (e) => {
+        e.preventDefault();
+        AudioSys.init();
+        ArcadeGame.keys[keyName] = true;
+        el.classList.add("active");
+      };
+      const release = (e) => {
+        if (e) e.preventDefault();
+        ArcadeGame.keys[keyName] = false;
+        el.classList.remove("active");
+      };
+      el.addEventListener("touchstart", press, { passive: false });
+      el.addEventListener("touchend", release, { passive: false });
+      el.addEventListener("touchcancel", release, { passive: false });
+      el.addEventListener("mousedown", press);
+      el.addEventListener("mouseup", release);
+      el.addEventListener("mouseleave", release);
+    };
+
+    bindHoldBtn("ctrl-left", "left");
+    bindHoldBtn("ctrl-right", "right");
+    bindHoldBtn("ctrl-up", "up");
+    bindHoldBtn("ctrl-down", "down");
+    bindHoldBtn("ctrl-jump", "jump");
+  }
+};
+
+window.onload = function () {
+  GameApp.init();
+};
+</script>
+</body>
+</html>
